@@ -25,6 +25,14 @@ Video Studio gives Claude reusable editing tools, production workflows, design s
 
 > **The editing tools do the editing. Claude directs the edit.**
 
+## Preview
+
+Generated locally using Video Studio's bundled scripts (`video_ops.py` + `sound_design.py` + `earshot` CPU SFX at `-14.2 LUFS`):
+
+- [Watch 16:9 pipeline showcase (`showcase-demo.mp4`)](https://playlikeboy.github.io/video-studio/media/showcase-demo.mp4) · [Watch derived 9:16 `blur-fill` reel (`reel-creator-bold.mp4`)](https://playlikeboy.github.io/video-studio/media/reel-creator-bold.mp4)
+
+![Video Studio 4x2 contact sheet generated via video_ops.py](docs/media/contact-sheet.png)
+
 Verified upstream snapshot (2026-11-03): ffmpeg-skill v3.1.1, HyperFrames v0.9.8, FableCut v1.18.0 and WeftCut v0.5.6. WeftCut is a manual desktop alternative with separately licensed FFmpeg runtime lanes. OpenChatCut v0.2.17 remains a standalone AGPL-licensed editor, not a Video Studio dependency. See the [tooling notes](docs/tooling.md) for release capabilities and licensing boundaries.
 
 ## Features
@@ -51,7 +59,11 @@ Verified upstream snapshot (2026-11-03): ffmpeg-skill v3.1.1, HyperFrames v0.9.8
 
 ### Install
 
-The recommended installer keeps the core Skill small and asks before adding optional tools:
+Add the Skill directly to Claude Code, Codex, or OpenCode without cloning first:
+
+    npx skills add playlikeboy/video-studio
+
+Or clone the repository to run the cross-platform interactive installer (which checks FFmpeg/FFprobe and asks before adding optional adapters):
 
     git clone https://github.com/playlikeboy/video-studio.git
     cd video-studio
@@ -126,6 +138,20 @@ python3 $S/sound_design.py render cues.json --video edit.mp4 -o exports/edit_sou
 
 Openverse runs only with `--allow-network`. It accepts CC0 and public-domain items by default. CC BY needs `--licenses cc0,pdm,by` and is credited in `OUT.credits.md`. See the [sound-design guide](skills/video-studio/references/sound-design.md) and the [example cue list](examples/sound-design/cues.json). The approach credits [Clipwing real-sfx](https://github.com/Clipwing/skills/tree/main/skills/real-sfx). No third-party code or audio is vendored.
 
+## Bundled editing CLI (`video_ops.py`)
+
+`skills/video-studio/scripts/video_ops.py` provides deterministic, offline FFmpeg operations using only the Python standard library:
+
+```bash
+S=skills/video-studio/scripts
+python3 $S/video_ops.py probe clip.mp4
+python3 $S/video_ops.py trim clip.mp4 -o cut.mp4 --start 2.0 --duration 12.0 --accurate
+python3 $S/video_ops.py reframe cut.mp4 -o reel.mp4 --aspect 9:16 --mode blur-fill --preset presets/creator-bold.json
+python3 $S/video_ops.py caption reel.mp4 -o captioned.mp4 --subtitles subs.srt --preset presets/creator-bold.json
+python3 $S/video_ops.py contact-sheet captioned.mp4 -o sheet.png --cols 4 --rows 2
+python3 $S/video_ops.py qc captioned.mp4 --target-lufs -14 --require-audio
+```
+
 ## Performance principles
 
 1. Prefer stream-copy for compatible cuts and remuxes. This can be extremely fast, but keyframe constraints mean cuts may not be frame-exact.
@@ -180,7 +206,7 @@ The installable skill lives in `skills/video-studio/SKILL.md`.
 ## Repository layout
 
 ```text
-skills/video-studio/     Main Claude Skill, task references and bundled sound-design script
+skills/video-studio/     Main Claude Skill, task references, video_ops.py and sound_design.py
 references/              Extended project-level reference material
 presets/                 Versioned design systems
 templates/               Production template specifications

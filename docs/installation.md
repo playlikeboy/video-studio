@@ -2,7 +2,15 @@
 
 Video Studio has a lightweight core and optional adapters. Install the existing Claude Skill first, then add only the editors and analysis tools your workflow actually needs.
 
-## Interactive installer (recommended)
+## Quick install (Skills CLI)
+
+Add the Video Studio Skill directly to your coding agent workspace without cloning first:
+
+    npx skills add playlikeboy/video-studio
+
+Then verify your local FFmpeg and FFprobe binaries (below), or run the interactive installer from a full checkout if you also want optional MCP/renderer integrations.
+
+## Interactive installer (recommended for optional integrations)
 
 Requirements: Python 3.10+ and a local checkout. The installer uses only the Python standard library.
 

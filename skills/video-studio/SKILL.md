@@ -1,6 +1,6 @@
 ---
 name: video-studio
-description: Edit videos and create polished reels, shorts, tutorials, podcasts, explainers, motion graphics and multi-platform exports using local editing tools, including frame-accurate sound design (SFX, licensed music beds, ducking and -14 LUFS loudness).
+description: Edit videos, trim clips, reframe 16:9/9:16/1:1, burn preset-styled captions, run frame-accurate sound design (-14 LUFS), and run QC checks locally. Use when asked to edit videos, cut reels or shorts, add subtitles, sync SFX/music, build HTML/React motion graphics, or prepare multi-platform exports with FFmpeg, HyperFrames, Remotion, FableCut, or Whisper.
 ---
 
 # Video Studio

@@ -1,123 +1,1400 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080a0d">
-<meta name="description" content="Video Studio is a local-first AI video editing Skill for Claude Code. Install the core Skill, then opt into HyperFrames, FFmpeg tools, FableCut, Remotion and optional media analysis.">
-<meta property="og:type" content="website"><meta property="og:title" content="Video Studio — Give your AI an editing desk">
-<meta property="og:description" content="A modular, local-first editing workflow for Claude Code. Install the core Skill in seconds; add only the tools you need.">
-<meta property="og:url" content="https://playlikeboy.github.io/video-studio/">
-<link rel="canonical" href="https://playlikeboy.github.io/video-studio/">
-<title>Video Studio — AI-native video editing</title>
-<style>
-:root{color-scheme:dark;--bg:#080a0d;--panel:#10151d;--line:#293544;--text:#f3f6fb;--muted:#a5afbd;--lime:#c8ff55;--cyan:#72d9ea;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--sans:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:86px}body{margin:0;background:radial-gradient(ellipse at 75% -8%,#1b3037,transparent 38%),radial-gradient(ellipse at 0 30%,#17152b,transparent 28%),var(--bg);color:var(--text);font:15px/1.65 var(--sans)}a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(1160px,calc(100% - 42px));margin:auto}.skip{position:absolute;left:-999px}.skip:focus{left:10px;top:10px;background:var(--lime);color:#080a0d;padding:9px;z-index:100}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;position:sticky;top:0;background:#080a0de8;backdrop-filter:blur(16px);z-index:10}.brand{font-weight:950;letter-spacing:-.07em;font-size:19px}.brand i{color:var(--lime);font-style:normal}.links{display:flex;gap:23px;color:var(--muted);font-size:13px}.links a:hover{color:white}.navcta{border:1px solid #ffffff30;padding:8px 13px;border-radius:8px;font-size:12px;font-weight:800}.hero{padding:104px 0 78px;max-width:970px}.pill{display:inline-flex;align-items:center;gap:9px;border:1px solid #c8ff5540;background:#c8ff550d;color:var(--lime);border-radius:999px;padding:7px 12px;font:11px var(--mono)}.dot{width:7px;height:7px;border-radius:100%;background:var(--lime);box-shadow:0 0 14px var(--lime)}h1{font-size:clamp(49px,8.5vw,94px);line-height:.98;letter-spacing:-.085em;margin:23px 0 20px}h1 em{font-style:normal;color:var(--lime)}.lead{font-size:19px;line-height:1.65;color:#c1cad6;max-width:770px}.actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:29px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 17px;border-radius:9px;background:var(--lime);color:#0b0d10;font-weight:850;font-size:13px;border:1px solid var(--lime);cursor:pointer}.btn.ghost{background:#ffffff08;color:var(--text);border-color:#ffffff2c}.btn:hover{transform:translateY(-1px)}.meta{display:flex;gap:22px;flex-wrap:wrap;margin-top:40px;color:var(--muted);font:11px var(--mono);text-transform:uppercase}.meta b{color:white}.section{padding:75px 0;border-top:1px solid #ffffff18}.eyebrow{font:11px var(--mono);color:var(--lime);letter-spacing:.14em;text-transform:uppercase}.section h2{font-size:clamp(30px,4.5vw,49px);line-height:1.07;letter-spacing:-.065em;margin:10px 0 13px}.sub{max-width:730px;color:var(--muted);font-size:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:29px}.card{background:linear-gradient(145deg,#151c25,#0c1117);border:1px solid var(--line);border-radius:14px;padding:22px;min-height:169px}.index{font:11px var(--mono);color:var(--lime)}.card h3{margin:17px 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:13px}.installgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;margin-top:29px;align-items:start}.panel{background:linear-gradient(145deg,#141b24,#0c1117);border:1px solid #344253;border-radius:15px;padding:22px}.panel h3{margin:0 0 7px;font-size:18px}.panel p{margin:0 0 15px;color:var(--muted);font-size:13px}.step{display:flex;gap:12px;margin:17px 0}.stepn{width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:#c8ff5518;color:var(--lime);display:grid;place-items:center;font:12px var(--mono)}.step strong{font-size:13px}.step small{display:block;color:var(--muted);font-size:11px}.codebox{position:relative;background:#070a0e;border:1px solid #2b3949;border-radius:10px;padding:14px 88px 14px 14px;overflow:auto;color:#e0e8f1;font:12px/1.85 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:13px 0}.copy{position:absolute;right:8px;top:8px;background:#202a36;color:#edf2f8;border:1px solid #425268;border-radius:7px;padding:6px 9px;font:10px var(--mono);cursor:pointer}.callout{border-left:2px solid var(--lime);padding:10px 13px;margin-top:15px;color:#cbd4df;background:#c8ff5508;font-size:12px}.tabs{display:flex;gap:7px;margin:15px 0}.tab{background:#ffffff08;color:var(--muted);border:1px solid #ffffff25;padding:7px 11px;border-radius:8px;font-size:11px;cursor:pointer}.tab[aria-selected=true]{background:#c8ff5519;color:var(--lime);border-color:#c8ff5570}.os-panel{display:none}.os-panel.active{display:block}.pick{margin-top:18px}.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:17px 0}.check{display:flex;gap:9px;align-items:flex-start;background:#ffffff07;border:1px solid #ffffff1c;border-radius:10px;padding:11px;cursor:pointer}.check input{margin-top:4px;accent-color:var(--lime)}.check b{display:block;font-size:12px}.check small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:2px}.note{color:var(--muted);font-size:11px}.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:27px}.tool{border:1px solid var(--line);border-radius:12px;padding:16px;background:#ffffff06}.tooltop{display:flex;align-items:center;justify-content:space-between;gap:7px}.tool h3{font-size:14px;margin:0}.license{font:9px var(--mono);border:1px solid #ffffff28;border-radius:99px;padding:3px 7px;color:#d1dae5;white-space:nowrap}.tool p{font-size:12px;color:var(--muted);margin:9px 0}.tool a{font-size:11px;color:var(--cyan)}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:26px}.phase{background:#ffffff07;border:1px solid #ffffff1b;border-radius:11px;padding:15px}.phase span{color:var(--lime);font:10px var(--mono)}.phase b{display:block;margin:8px 0 4px;font-size:13px}.phase p{font-size:11px;color:var(--muted);margin:0}.prompts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.prompt{background:#0c1118;border:1px solid #293544;border-radius:10px;padding:14px;color:#dce5ee;font:12px/1.6 var(--mono)}.prompt span{display:block;color:var(--lime);font-size:10px;margin-bottom:7px}.footer{border-top:1px solid #ffffff1c;padding:29px 0 42px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12px}.footer a{color:white}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
-@media(max-width:850px){.grid,.tools{grid-template-columns:repeat(2,1fr)}.installgrid{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.wrap{width:calc(100% - 28px)}.links{display:none}.hero{padding:74px 0 55px}.lead{font-size:16px}.grid,.tools,.checks,.prompts{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.panel{padding:17px}.section{padding:57px 0}.meta{gap:12px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Studio — Local-First Video Editing &amp; Sound Design Skill</title>
+  <meta name="description" content="Local-first video editing, multi-aspect reframing, preset-styled captions, frame-accurate earshot SFX, and -14 LUFS mastering for Claude Code, Codex, and OpenCode.">
+  <meta property="og:title" content="Video Studio — Local Video Editing Skill">
+  <meta property="og:description" content="Probe, trim, reframe, caption, sound-design at -14 LUFS, and verify deliverables locally with FFmpeg and Python stdlib.">
+  <meta property="og:image" content="https://playlikeboy.github.io/video-studio/media/poster.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #161920;
+      --surface-2: #1e222c;
+      --border: #2a303e;
+      --border-strong: #3c4458;
+      --ink: #f4f1ea;
+      --muted: #9ea5b2;
+      --amber: #f48238;
+      --amber-soft: rgba(244, 130, 56, 0.14);
+      --teal: #4ec4a8;
+      --teal-soft: rgba(78, 196, 168, 0.13);
+      --font-sans: "Plus Jakarta Sans", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+      --radius: 12px;
+      --max-w: 1180px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      overflow-x: clip;
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      background:
+        radial-gradient(1200px 540px at 82% -8%, rgba(244, 130, 56, 0.10), transparent 62%),
+        radial-gradient(900px 480px at 10% 10%, rgba(78, 196, 168, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      width: min(var(--max-w), calc(100% - 2.5rem));
+      margin-inline: auto;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(15, 17, 21, 0.84);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--amber), #d95d24);
+      color: #101216;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.9rem;
+      color: var(--muted);
+      transition: color 140ms ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.05rem;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--amber);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #101216;
+    }
+
+    .btn-primary:hover {
+      background: #ff944d;
+      border-color: #ff944d;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 3.75rem 0 4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.34rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 1.15rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 0 4px var(--teal-soft);
+    }
+
+    h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2.15rem, 3.9vw, 3.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.032em;
+      font-weight: 800;
+    }
+
+    .hero-lead {
+      margin: 0 0 1.65rem;
+      font-size: 1.06rem;
+      color: var(--muted);
+      max-width: 52ch;
+    }
+
+    .quick-cmd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.72rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #0a0c10;
+      font-family: var(--font-mono);
+      font-size: 0.87rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .quick-cmd code {
+      color: var(--ink);
+      flex: 1 1 0;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .quick-cmd .prompt-sig {
+      color: var(--amber);
+      margin-right: 0.45rem;
+      user-select: none;
+    }
+
+    .copy-mini {
+      flex-shrink: 0;
+      padding: 0.38rem 0.72rem;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .copy-mini:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+
+    .metric span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Screening Room Monitor */
+    .monitor {
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      padding: 0.9rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .monitor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 0.35rem;
+      background: #0a0c10;
+      padding: 0.25rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.34rem 0.56rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-pressed="true"] {
+      background: var(--surface-2);
+      color: var(--amber);
+    }
+
+    .spec-readout {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--teal);
+    }
+
+    .stage-frame {
+      position: relative;
+      border-radius: 11px;
+      overflow: hidden;
+      background: #090b0f;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+    }
+
+    .stage-frame video,
+    .stage-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .stage-frame.is-portrait video {
+      max-height: 100%;
+      width: auto;
+    }
+
+    .stage-panel[hidden] {
+      display: none !important;
+    }
+
+    .monitor-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    /* Section scaffold */
+    .section {
+      padding: 4rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+
+    .section-head h2 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+      letter-spacing: -0.025em;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    /* Interactive Preset Switcher */
+    .preset-shell {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 1.4rem;
+      align-items: stretch;
+    }
+
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .preset-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      font-family: var(--font-sans);
+    }
+
+    .preset-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .preset-item[aria-pressed="true"] {
+      border-color: var(--amber);
+      background: var(--surface-2);
+    }
+
+    .preset-item .pname {
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: block;
+    }
+
+    .preset-item .paspect {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .swatch-pair {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .swatch-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .preset-stage {
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      padding: 1.35rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 1.4rem;
+      align-items: center;
+    }
+
+    .preview-canvas-wrap {
+      display: grid;
+      place-items: center;
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 1.25rem;
+      min-height: 295px;
+    }
+
+    .preview-frame {
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 16 / 9;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 200ms ease;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .preview-frame.portrait {
+      max-width: 215px;
+      aspect-ratio: 9 / 16;
+      padding: 1rem;
+    }
+
+    .preview-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.82;
+    }
+
+    .preview-title {
+      margin: 0.45rem 0;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .preview-caption {
+      display: inline-block;
+      padding: 0.36rem 0.68rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      align-self: flex-start;
+    }
+
+    .token-table {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .token-row {
+      padding: 0.65rem 0.8rem;
+      border-radius: 9px;
+      background: #0b0d12;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      font-size: 0.84rem;
+    }
+
+    .token-key {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+    }
+
+    .token-val {
+      font-family: var(--font-mono);
+      color: var(--ink);
+      text-align: right;
+    }
+
+    /* CLI Explorer */
+    .cli-tabs {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .cli-pill {
+      padding: 0.48rem 0.82rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .cli-pill[aria-pressed="true"] {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .cli-box {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .code-card {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0a0c10;
+      overflow: hidden;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      color: var(--ink);
+    }
+
+    /* Installer Builder */
+    .install-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .picker-card {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1.25rem;
+    }
+
+    .tool-checks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin: 1rem 0 1.15rem;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1016;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+
+    .check-item input {
+      margin-top: 0.2rem;
+      accent-color: var(--amber);
+    }
+
+    .check-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.73rem;
+    }
+
+    .scope-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+
+    .os-tabs {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.65rem;
+    }
+
+    /* Catalogue Grid */
+    .filter-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .cat-card {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .cat-card[hidden] {
+      display: none !important;
+    }
+
+    .cat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .cat-top h3 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .ver-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--amber);
+    }
+
+    .cat-card p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .cat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--teal);
+    }
+
+    .cat-meta a {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .cat-meta a:hover {
+      color: var(--amber);
+      border-color: var(--amber);
+    }
+
+    footer {
+      padding: 2.5rem 0 3rem;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .foot-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .foot-links {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+
+    .foot-links a {
+      text-decoration: none;
+      color: var(--muted);
+    }
+
+    .foot-links a:hover {
+      color: var(--ink);
+    }
+
+    .hero-grid > *,
+    .preset-shell > *,
+    .cli-box > *,
+    .install-grid > *,
+    .monitor,
+    .code-card,
+    .quick-cmd,
+    .picker-card {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .view-tabs {
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .preset-shell,
+      .preset-stage,
+      .cli-box,
+      .install-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .cat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+
+      .wrap {
+        width: min(var(--max-w), calc(100% - 1.5rem));
+      }
+
+      .cat-grid,
+      .tool-checks,
+      .metric-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="wrap">
-<header class="nav"><a class="brand" href="#">VIDEO<i>/</i>STUDIO</a><nav class="links" aria-label="Main navigation"><a href="#features">Features</a><a href="#installation">Install</a><a href="#integrations">Integrations</a><a href="#workflow">Workflow</a><a href="#contribute">Contribute</a></nav><a class="navcta" href="https://github.com/playlikeboy/video-studio">View source ↗</a></header>
-<main id="main">
-<section class="hero"><div class="pill"><span class="dot"></span> AN OPEN SKILL FOR AGENTIC VIDEO PRODUCTION</div><h1>Your AI should <em>edit.</em><br>Not just write code.</h1><p class="lead">Give Claude Code a production-ready editing playbook: inspect footage, make real timeline decisions, use the right local tools, build motion graphics, preview the cut and verify the final export.</p><div class="actions"><a class="btn" href="#installation">Install Video Studio ↓</a><a class="btn ghost" href="https://github.com/playlikeboy/video-studio">Explore repository ↗</a><a class="btn ghost" href="https://github.com/playlikeboy/video-studio/blob/main/skills/video-studio/SKILL.md">Read the Skill ↗</a></div><div class="meta"><span><b>LOCAL-FIRST</b> media flow</span><span><b>OPT-IN</b> integrations</span><span><b>MIT</b> core Skill</span><span><b>REPRODUCIBLE</b> projects</span></div></section>
-<section id="features" class="section"><div class="eyebrow">01 / Capabilities</div><h2>A complete post-production loop.</h2><p class="sub">The Skill coordinates the edit. Proven tools do the media processing. You stay in control of source files, optional dependencies and final delivery.</p><div class="grid">
-<article class="card"><div class="index">01 — EDIT</div><h3>Real media operations</h3><p>Trim, split, join, crop, resize, retime, stabilize, mix audio, caption, reframe and export.</p></article>
-<article class="card"><div class="index">02 — STORY</div><h3>Intentional storytelling</h3><p>Build hooks and payoffs, tighten dead air without flattening personality, and create platform-specific versions.</p></article>
-<article class="card"><div class="index">03 — MOTION</div><h3>Reusable motion systems</h3><p>Typography, layouts, lower thirds, UI animation, transitions and design presets that stay consistent.</p></article>
-<article class="card"><div class="index">04 — INTELLIGENCE</div><h3>Transcript and scene aware</h3><p>Opt into transcription, word alignment, silence analysis and scene detection only when the brief benefits.</p></article>
-<article class="card"><div class="index">05 — SPEED</div><h3>Fast iteration</h3><p>Stream-copy when valid, cache analysis, preview with proxies, bound parallel tasks and avoid repeated lossy encodes.</p></article>
-<article class="card"><div class="index">06 — VERIFY</div><h3>Quality before delivery</h3><p>Check codecs, duration, frame rate, captions, crop, sync and representative frames. A zero exit code is not proof of a good video.</p></article>
-</div></section>
-<section id="installation" class="section"><div class="eyebrow">02 / Installation</div><h2>Start lean. Add power when you need it.</h2><p class="sub">One Python command installs the existing Video Studio Skill, then asks—one by one—whether you want optional editors, renderers and analysis tools. Every optional answer defaults to No.</p>
-<div class="installgrid">
-<div class="panel"><h3>Interactive installation</h3><p>Python 3.10+ · macOS, Linux and Windows · no installer dependencies.</p>
-<div class="step"><span class="stepn">1</span><div><strong>Clone the repository</strong><small>Get the Skill, references, presets, docs and installer.</small></div></div>
-<div class="codebox"><button class="copy" data-copy="git clone https://github.com/playlikeboy/video-studio.git&#10;cd video-studio&#10;python3 scripts/install.py">Copy</button><code>git clone https://github.com/playlikeboy/video-studio.git
-cd video-studio
-python3 scripts/install.py</code></div>
-<p class="note">Windows PowerShell: after cloning, run <code>py -3 scripts/install.py</code> instead of <code>python3 scripts/install.py</code>.</p><div class="step"><span class="stepn">2</span><div><strong>Choose the install scope</strong><small>Personal Claude Code skills or one project's .claude/skills directory.</small></div></div>
-<div class="step"><span class="stepn">3</span><div><strong>Choose optional integrations</strong><small>HyperFrames? FableCut? Remotion? Transcription? Skip any or all.</small></div></div>
-<div class="callout">Only skills/video-studio/ is copied. The source Skill is not rewritten, unrelated installed files are preserved, and existing Skill files are not updated unless you approve.</div></div>
-<div class="panel"><h3>Core media requirement: FFmpeg</h3><p>FFmpeg and FFprobe handle media probing, editing and rendering. The installer checks for them but never silently installs system packages.</p>
-<div class="tabs" role="tablist" aria-label="Operating system"><button class="tab" role="tab" aria-selected="true" data-os="mac">macOS</button><button class="tab" role="tab" aria-selected="false" data-os="linux">Linux</button><button class="tab" role="tab" aria-selected="false" data-os="windows">Windows</button></div>
-<div class="os-panel active" data-os-panel="mac"><div class="codebox"><button class="copy" data-copy="brew install ffmpeg">Copy</button><code>brew install ffmpeg</code></div></div>
-<div class="os-panel" data-os-panel="linux"><div class="codebox"><button class="copy" data-copy="sudo apt install ffmpeg">Copy</button><code>sudo apt install ffmpeg</code></div><p class="note">Debian / Ubuntu. Other distributions use their own package manager and configured codec repositories.</p></div>
-<div class="os-panel" data-os-panel="windows"><div class="codebox"><button class="copy" data-copy="winget install ffmpeg">Copy</button><code>winget install ffmpeg</code></div><p class="note">Reopen the terminal after installation so PATH updates are available.</p></div>
-<div class="codebox"><button class="copy" data-copy="ffmpeg -version&#10;ffprobe -version">Copy</button><code>ffmpeg -version
-ffprobe -version</code></div>
-<p class="note">HyperFrames additionally needs Node.js 22+ and the Claude Code CLI; the installer registers its official Claude Code plugin at the selected user or project scope. FableCut needs Node.js 18+ and Chromium. Neither is required for the base Skill.</p></div></div>
-<div class="panel pick"><h3>Choose optional integrations</h3><p>Select only what you want. The command below installs the core Skill plus exactly these choices. The installer will still ask for personal or project scope.</p>
-<div class="checks">
-<label class="check"><input type="checkbox" value="ffmpeg-skill"><span><b>ffmpeg-skill</b><small>Structured FFmpeg operations and MCP · MIT · Node/npm</small></span></label>
-<label class="check"><input type="checkbox" value="hyperframes"><span><b>HyperFrames</b><small>Motion graphics + Claude skill · Apache-2.0 · Node 22+</small></span></label>
-<label class="check"><input type="checkbox" value="fablecut"><span><b>FableCut</b><small>Local browser timeline + MCP · MIT · Node 18+</small></span></label>
-<label class="check"><input type="checkbox" value="remotion"><span><b>Remotion starter</b><small>React video compositions · review license eligibility first</small></span></label>
-<label class="check"><input type="checkbox" value="faster-whisper"><span><b>faster-whisper</b><small>Local speech recognition · MIT · model download on first use</small></span></label>
-<label class="check"><input type="checkbox" value="whisperx"><span><b>WhisperX</b><small>Word alignment and diarization · large ML dependencies</small></span></label>
-<label class="check"><input type="checkbox" value="pyscenedetect"><span><b>PySceneDetect</b><small>Scene detection · BSD-3-Clause</small></span></label>
-<label class="check"><input type="checkbox" value="opentimelineio"><span><b>OpenTimelineIO</b><small>Timeline interchange · optional isolated environment</small></span></label>
-<label class="check"><input type="checkbox" value="earshot"><span><b>earshot</b><small>CPU sound effects for sound design · MIT · pinned GitHub install</small></span></label>
-<label class="check"><input type="checkbox" value="auto-editor"><span><b>Auto-Editor</b><small>Silence/activity rough cuts · official binary/package manager</small></span></label>
-</div><div class="codebox"><button class="copy" id="copyInstall">Copy</button><code id="generatedInstall">python3 scripts/install.py</code></div><p class="note" id="selectionStatus" aria-live="polite">No add-ons selected. This installs the core Skill only.</p><p class="note">Python tools install into separate user-level virtual environments. Remotion is scaffolded separately. WhisperX can download several gigabytes. HyperFrames uses Claude Code's plugin manager; Remotion's free license covers eligible individuals and teams up to three, including automation. The bundled Video Studio Skill is left untouched.</p></div>
-</section>
-<section id="integrations" class="section"><div class="eyebrow">03 / Tool ecosystem</div><h2>One Skill. A modular editing stack.</h2><p class="sub">Choose the smallest toolchain for each project. Integrations are optional—not mandatory runtime dependencies.</p><div class="tools">
-<article class="tool"><div class="tooltop"><h3>FFmpeg</h3><span class="license">Core engine</span></div><p>Probe, cut, crop, scale, filter, mux and encode. Build configurations may contain different codecs.</p><a href="https://ffmpeg.org/">Official site ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>ffmpeg-skill</h3><span class="license">MIT</span></div><p>Structured local editing operations and MCP tools for coding agents.</p><a href="https://github.com/kajisho5/ffmpeg-skill">Source ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>Kinocut</h3><span class="license">Apache-2.0</span></div><p>Guardrailed local MCP/CLI with typed FFmpeg edits, Video Receipts and quality gates. Python 3.11+ and FFmpeg; 20 default tools, 205 in the full catalog.</p><a href="https://github.com/KyaniteLabs/kinocut/releases/tag/v1.16.5">v1.16.5 release ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>HyperFrames</h3><span class="license">Apache-2.0</span></div><p>HTML/CSS/GSAP compositions, preview tooling and reusable Claude skills.</p><a href="https://hyperframes.app/docs/">Documentation ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>FableCut</h3><span class="license">MIT</span></div><p>Local browser timeline editor with typed MCP controls and live preview.</p><a href="https://fablecut.space/docs/mcp/">MCP guide ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>OpenChatCut</h3><span class="license">AGPL-3.0-or-later</span></div><p>Standalone local-first multitrack editor with MCP and Agent Skills. Node 24+; adapted bundled skills are GPL-3.0-only. Separate app, not installed by Video Studio.</p><a href="https://github.com/0xsline/OpenChatCut/releases/tag/v0.2.17">v0.2.17 release ↗</a> · <a href="https://github.com/playlikeboy/video-studio/blob/main/docs/openchatcut.md">Evaluation guide ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>WeftCut</h3><span class="license">MIT app · FFmpeg LGPL/GPL</span></div><p>Cross-platform desktop NLE with localhost MCP, live timeline edits, checkpoints and agent review diffs. v0.5.6 (Oct 31); manual download, not an installer dependency.</p><a href="https://github.com/WeftCut/WeftCut/releases/tag/v0.5.6">v0.5.6 release ↗</a> · <a href="https://github.com/playlikeboy/video-studio/blob/main/docs/weftcut.md">Integration guide ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>MakeMyClip Editor</h3><span class="license">MIT + GPL binary</span></div><p>Early-stage local CLI, browser timeline and MCP editor. Node 24+; bundled FFmpeg is GPL. Evaluation candidate only—not installed by Video Studio.</p><a href="https://github.com/MakeMyClip/editor">Source ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>Remotion</h3><span class="license">Special license</span></div><p>React-authored video compositions. Check current individual, team and company eligibility.</p><a href="https://www.remotion.dev/docs/license/pricing">License ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>Media Analysis Skill</h3><span class="license">MIT · Experimental</span></div><p>Deterministic local observations for streams, timing, silence, loudness, integrity and scene cuts. Separate companion; not installed by this installer and overlaps some ffmpeg-skill measurements.</p><a href="https://github.com/kajisho5/media-analysis-skill">Source ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>earshot</h3><span class="license">MIT</span></div><p>Sound effects rendered on the CPU from words. The bundled sound-design script places them on exact frames, ducks music and masters to -14 LUFS.</p><a href="https://github.com/Leonxlnx/earshot">Source ↗</a> · <a href="https://github.com/playlikeboy/video-studio/blob/main/skills/video-studio/references/sound-design.md">Sound-design guide ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>Openverse</h3><span class="license">Per-item licences</span></div><p>Search openly licensed music and recorded effects. CC0/PDM by default; CC BY only with attribution in a credits file. Network use is opt-in.</p><a href="https://openverse.org/">Search ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>faster-whisper</h3><span class="license">MIT</span></div><p>Local transcription with model files fetched when first needed.</p><a href="https://github.com/SYSTRAN/faster-whisper">Source ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>WhisperX</h3><span class="license">Check model terms</span></div><p>Word-level alignment and diarization with additional ML runtime requirements.</p><a href="https://github.com/m-bain/whisperX">Source ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>PySceneDetect</h3><span class="license">BSD-3-Clause</span></div><p>Detect shot boundaries and create meaningful review points.</p><a href="https://www.scenedetect.com/">Documentation ↗</a></article>
-<article class="tool"><div class="tooltop"><h3>OpenTimelineIO</h3><span class="license">Review upstream</span></div><p>Portable timeline interchange between compatible post-production systems.</p><a href="https://opentimeline.io/">Project site ↗</a></article>
-</div></section>
-<section id="workflow" class="section"><div class="eyebrow">04 / Production system</div><h2>From raw footage to a deliberate cut.</h2><p class="sub">An inspectable workflow that protects source media and makes quality measurable.</p><div class="flow">
-<div class="phase"><span>01 / DISCOVER</span><b>Inspect media</b><p>Probe codecs, streams, duration, frame rate and workspace boundaries.</p></div>
-<div class="phase"><span>02 / DECIDE</span><b>Plan the edit</b><p>Build edit decisions, story beats and one coherent design system.</p></div>
-<div class="phase"><span>03 / CREATE</span><b>Execute locally</b><p>Use installed tools, proxies, cached analysis and reversible outputs.</p></div>
-<div class="phase"><span>04 / VERIFY</span><b>Review and deliver</b><p>Inspect frames, listen to audio, validate captions and probe exports.</p></div>
-</div><h3 style="margin:34px 0 0;font-size:17px">Try these prompts in Claude Code</h3><div class="prompts">
-<div class="prompt"><span>CREATOR REEL</span>Turn this recording into a 35-second 9:16 Reel. Keep my natural delivery, tighten dead air, add accurate captions and preview before export.</div>
-<div class="prompt"><span>TECH EXPLAINER</span>Create a 90-second motion-graphics explainer using code/UI visuals and a reusable design system.</div>
-<div class="prompt"><span>LONG-FORM EDIT</span>Inspect this interview, identify story beats, propose a chapter-based cut and wait for approval before rendering.</div>
-<div class="prompt"><span>REPURPOSE</span>Build 16:9, 1:1 and 9:16 versions from the same source edit; reframe each intentionally and validate safe zones.</div>
-</div></section>
-<section id="contribute" class="section"><div class="eyebrow">05 / Open source</div><h2>Help make agentic editing excellent.</h2><p class="sub">Great open source grows through reproducible examples, measured performance, honest limitations, careful licensing and contributors whose work is easy to review.</p><div class="actions"><a class="btn" href="https://github.com/playlikeboy/video-studio">Star on GitHub ↗</a><a class="btn ghost" href="https://github.com/playlikeboy/video-studio/issues">Find or report an issue ↗</a><a class="btn ghost" href="https://github.com/playlikeboy/video-studio/blob/main/CONTRIBUTING.md">Contribute ↗</a></div><p class="note" style="margin-top:18px">MIT-licensed core Skill. Third-party tools, models, codecs, fonts, music and media retain their own terms. Review licensing before production or redistribution.</p></section>
-</main>
-<footer class="footer"><span>© 2026 Video Studio · MIT core</span><span><a href="https://github.com/playlikeboy/video-studio">GitHub</a> · <a href="https://github.com/playlikeboy/video-studio/blob/main/SECURITY.md">Security</a> · <a href="https://github.com/playlikeboy/video-studio/blob/main/ROADMAP.md">Roadmap</a></span></footer>
-</div>
-<script>
-(function(){
-  const status=text=>{const el=document.getElementById('selectionStatus');if(el)el.textContent=text;};
-  function updateCommand(){
-    const selected=[...document.querySelectorAll('input[type=checkbox][value]')].filter(el=>el.checked).map(el=>el.value);
-    document.getElementById('generatedInstall').textContent='python3 scripts/install.py'+(selected.length?' --with-tools '+selected.join(','):'');
-    status(selected.length?selected.length+' optional integration(s) selected. The installer will run only these tools.':'No add-ons selected. This installs the core Skill only.');
-  }
-  document.querySelectorAll('input[type=checkbox][value]').forEach(el=>el.addEventListener('change',updateCommand));
-  document.querySelectorAll('[data-os]').forEach(tab=>tab.addEventListener('click',()=>{
-    document.querySelectorAll('[data-os]').forEach(item=>item.setAttribute('aria-selected',String(item===tab)));
-    document.querySelectorAll('[data-os-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.osPanel===tab.dataset.os));
-  }));
-  document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText(button.dataset.copy.replaceAll('&#10;','\n'));button.textContent='Copied';}
-    catch(error){button.textContent='Select text';}
-    setTimeout(()=>button.textContent='Copy',1300);
-  }));
-  document.getElementById('copyInstall').addEventListener('click',async function(){
-    try{await navigator.clipboard.writeText(document.getElementById('generatedInstall').textContent);this.textContent='Copied';}
-    catch(error){this.textContent='Select text';}
-    setTimeout(()=>this.textContent='Copy',1300);
-  });
-  updateCommand();
-})();
-</script>
-</body></html>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">VS</span>
+        <span>Video Studio</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#pipeline">Bundled CLI</a>
+        <a href="#presets">Design Presets</a>
+        <a href="#install">Install</a>
+        <a href="#integrations">Integrations</a>
+        <a href="https://github.com/playlikeboy/video-studio" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <a class="btn btn-primary" href="#install">Install Skill</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="status-line">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Python stdlib + local FFmpeg &middot; MIT</span>
+          </div>
+          <h1>Local video editing, reframing, and sound design directed by your coding agent.</h1>
+          <p class="hero-lead">
+            Give Claude Code, Codex, or OpenCode tested FFmpeg editing primitives, 7 versioned
+            design systems, frame-snapped CPU sound effects with <strong>earshot</strong>, and
+            -14 LUFS loudness mastering &mdash; without uploading footage or inventing brittle flags.
+          </p>
+
+          <div class="quick-cmd">
+            <code><span class="prompt-sig">$</span>npx skills add playlikeboy/video-studio</code>
+            <button class="copy-mini" type="button" data-copy="npx skills add playlikeboy/video-studio">Copy</button>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#install">Configure Local Setup</a>
+            <a class="btn" href="#pipeline">Explore CLI Ops</a>
+            <a class="btn" href="https://github.com/playlikeboy/video-studio/blob/main/skills/video-studio/SKILL.md" target="_blank" rel="noopener">Read SKILL.md</a>
+          </div>
+
+          <div class="metric-strip">
+            <div class="metric">
+              <strong>7 Presets</strong>
+              <span>Versioned design tokens</span>
+            </div>
+            <div class="metric">
+              <strong>-14 LUFS</strong>
+              <span>True-peak Audio QC gate</span>
+            </div>
+            <div class="metric">
+              <strong>Zero Cloud</strong>
+              <span>Offline media processing</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="monitor" aria-label="Rendered output screening room">
+          <div class="monitor-bar">
+            <div class="view-tabs" role="group" aria-label="Switch preview asset">
+              <button class="tab-btn" type="button" data-stage="wide" aria-pressed="true">16:9 Showcase</button>
+              <button class="tab-btn" type="button" data-stage="reel" aria-pressed="false">9:16 Blur-Fill</button>
+              <button class="tab-btn" type="button" data-stage="sheet" aria-pressed="false">Contact Sheet</button>
+            </div>
+            <span class="spec-readout" id="stageSpec">1280x720 &middot; 30fps &middot; -14.23 LUFS</span>
+          </div>
+
+          <div class="stage-frame stage-panel" data-stage-panel="wide">
+            <video controls muted loop playsinline preload="metadata" poster="media/poster.png">
+              <source src="media/showcase-demo.mp4" type="video/mp4">
+            </video>
+          </div>
+
+          <div class="stage-frame stage-panel is-portrait" data-stage-panel="reel" hidden>
+            <video controls muted loop playsinline preload="metadata">
+              <source src="media/reel-creator-bold.mp4" type="video/mp4">
+            </video>
+          </div>
+
+          <div class="stage-frame stage-panel" data-stage-panel="sheet" hidden>
+            <img src="media/contact-sheet.png" alt="4x2 contact sheet generated via video_ops.py contact-sheet">
+          </div>
+
+          <div class="monitor-foot">
+            <span>Rendered locally with <code>video_ops.py</code> + <code>sound_design.py</code> + <code>earshot</code></span>
+            <span><a href="media/showcase-demo.mp4" download>Download MP4</a></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pipeline">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Deterministic CLI scripts inside the Skill</h2>
+            <p>Both bundled scripts rely purely on the Python 3.10+ standard library and local FFmpeg, so copying <code>skills/video-studio/</code> stays self-contained.</p>
+          </div>
+        </div>
+
+        <div class="cli-tabs" role="group" aria-label="Bundled CLI operations">
+          <button class="cli-pill" type="button" data-op="reframe" aria-pressed="true">reframe 9:16</button>
+          <button class="cli-pill" type="button" data-op="trim" aria-pressed="false">trim clip</button>
+          <button class="cli-pill" type="button" data-op="caption" aria-pressed="false">caption preset</button>
+          <button class="cli-pill" type="button" data-op="sheet" aria-pressed="false">contact-sheet</button>
+          <button class="cli-pill" type="button" data-op="sound" aria-pressed="false">sound_design</button>
+          <button class="cli-pill" type="button" data-op="qc" aria-pressed="false">qc gate</button>
+        </div>
+
+        <div class="cli-box">
+          <div class="code-card">
+            <div class="code-head">
+              <span>Command</span>
+              <button class="copy-mini" type="button" id="copyCliBtn">Copy</button>
+            </div>
+            <pre id="cliCmdText"></pre>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span>Structured JSON Output</span>
+              <span id="cliScriptLabel">video_ops.py</span>
+            </div>
+            <pre id="cliOutText"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="presets">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Interactive Design Systems</h2>
+            <p>Each preset in <code>presets/*.json</code> locks canvas dimensions, colors, typography scale, caption boxes, motion easing, and ducking depth.</p>
+          </div>
+          <a class="btn" href="https://github.com/playlikeboy/video-studio/blob/main/presets/README.md" target="_blank" rel="noopener">Browse Preset JSONs</a>
+        </div>
+
+        <div class="preset-shell">
+          <div class="preset-list" id="presetButtons" role="group" aria-label="Select design preset"></div>
+
+          <div class="preset-stage">
+            <div class="preview-canvas-wrap">
+              <div class="preview-frame" id="presetFrame">
+                <div class="preview-tag" id="pfTag">creator-bold &middot; 9:16 &middot; 30fps</div>
+                <div>
+                  <div class="preview-title" id="pfTitle">Edit faster. Ship local.</div>
+                </div>
+                <div class="preview-caption" id="pfCaption">Caption styled from tokens</div>
+              </div>
+            </div>
+
+            <div class="token-table" id="presetTokens"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Install the Skill &amp; Pick Optional Tools</h2>
+            <p>Start lightweight with just FFmpeg and Python, then opt in individually to motion renderers, browser timeline editors, or CPU SFX synthesis.</p>
+          </div>
+          <a class="btn" href="https://github.com/playlikeboy/video-studio/blob/main/docs/installation.md" target="_blank" rel="noopener">Full Installation Docs</a>
+        </div>
+
+        <div class="install-grid">
+          <div class="picker-card">
+            <div class="scope-row">
+              <span class="token-key">Install Scope:</span>
+              <button class="cli-pill" type="button" data-scope="user" aria-pressed="true">Personal (user)</button>
+              <button class="cli-pill" type="button" data-scope="project" aria-pressed="false">Project folder</button>
+            </div>
+
+            <div class="tool-checks" id="toolChecks">
+              <label class="check-item"><input type="checkbox" value="ffmpeg-skill"><span><strong>ffmpeg-skill</strong><small>MCP + batch ops (MIT)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="hyperframes"><span><strong>HyperFrames</strong><small>HTML/GSAP motion (Apache-2.0)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="fablecut"><span><strong>FableCut</strong><small>Local timeline UI + MCP (MIT)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="earshot" checked><span><strong>earshot</strong><small>CPU sound effects (MIT)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="faster-whisper"><span><strong>faster-whisper</strong><small>Local STT captions (MIT)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="pyscenedetect"><span><strong>PySceneDetect</strong><small>Shot boundary cuts (BSD-3)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="remotion"><span><strong>Remotion</strong><small>React video (Remotion License)</small></span></label>
+              <label class="check-item"><input type="checkbox" value="auto-editor"><span><strong>Auto-Editor</strong><small>Dead-air trimming (Unlicense)</small></span></label>
+            </div>
+
+            <div class="code-card">
+              <div class="code-head">
+                <span>Generated Installer Command</span>
+                <button class="copy-mini" type="button" id="copyInstallBtn">Copy</button>
+              </div>
+              <pre id="installCmdOut"></pre>
+            </div>
+          </div>
+
+          <div class="picker-card">
+            <h3 style="margin-top:0; margin-bottom:0.4rem;">1. Fast Skills CLI vs Full Checkout</h3>
+            <p style="margin:0 0 1rem; color:var(--muted); font-size:0.9rem;">Need just the prompt + stdlib scripts (<code>video_ops.py</code> &amp; <code>sound_design.py</code>)? Install in one line via <code>npx skills add playlikeboy/video-studio</code>. Want optional MCP/render adapters? Clone and run <code>scripts/install.py</code>.</p>
+
+            <h3 style="margin:0 0 0.6rem; font-size:0.98rem;">2. Verify FFmpeg &amp; FFprobe</h3>
+            <div class="os-tabs" role="group" aria-label="OS FFmpeg instructions">
+              <button class="cli-pill" type="button" data-os="mac" aria-pressed="true">macOS</button>
+              <button class="cli-pill" type="button" data-os="linux" aria-pressed="false">Linux</button>
+              <button class="cli-pill" type="button" data-os="win" aria-pressed="false">Windows</button>
+            </div>
+            <div class="code-card">
+              <div class="code-head">
+                <span>Terminal Command</span>
+                <button class="copy-mini" type="button" id="copyOsBtn">Copy</button>
+              </div>
+              <pre id="osCmdOut"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="integrations">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Evaluated Integrations &amp; Boundaries</h2>
+            <p>Clear version snapshots and explicit license boundaries for bundled tools, optional adapters, and manual desktop alternatives.</p>
+          </div>
+          <div class="filter-row" role="group" aria-label="Filter integrations">
+            <button class="cli-pill" type="button" data-cat-filter="all" aria-pressed="true">All</button>
+            <button class="cli-pill" type="button" data-cat-filter="core" aria-pressed="false">Core &amp; Renderers</button>
+            <button class="cli-pill" type="button" data-cat-filter="audio" aria-pressed="false">Audio &amp; Cuts</button>
+            <button class="cli-pill" type="button" data-cat-filter="manual" aria-pressed="false">Manual / External</button>
+          </div>
+        </div>
+
+        <div class="cat-grid" id="catalogueGrid">
+          <article class="cat-card" data-category="core">
+            <div class="cat-top"><h3>ffmpeg-skill</h3><span class="ver-pill">v3.1.1</span></div>
+            <p>Structured FFmpeg operations and optional MCP registration across edit primitives without fragile shell strings.</p>
+            <div class="cat-meta"><span>MIT &middot; Node</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/tooling.md" target="_blank" rel="noopener">Tooling guide</a></div>
+          </article>
+
+          <article class="cat-card" data-category="core">
+            <div class="cat-top"><h3>HyperFrames</h3><span class="ver-pill">v0.9.8</span></div>
+            <p>HTML, CSS, SVG, and GSAP motion compositions compiled cleanly via Chrome and FFmpeg via the official Claude Code plugin marketplace.</p>
+            <div class="cat-meta"><span>Apache-2.0 &middot; Node 22+</span><a href="https://github.com/heygen-com/hyperframes" target="_blank" rel="noopener">Upstream</a></div>
+          </article>
+
+          <article class="cat-card" data-category="core">
+            <div class="cat-top"><h3>FableCut</h3><span class="ver-pill">v1.18.0</span></div>
+            <p>Localhost browser multitrack editor with MCP control, beat-grid snapping, subject-follow reframing, and visual version history.</p>
+            <div class="cat-meta"><span>MIT &middot; Loopback MCP</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/fablecut.md" target="_blank" rel="noopener">Docs</a></div>
+          </article>
+
+          <article class="cat-card" data-category="core">
+            <div class="cat-top"><h3>Remotion</h3><span class="ver-pill">React</span></div>
+            <p>Optional React-native video compositions with programmatic props and modular templates scaffolded only when opted in.</p>
+            <div class="cat-meta"><span>Remotion License</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/licensing.md" target="_blank" rel="noopener">License notes</a></div>
+          </article>
+
+          <article class="cat-card" data-category="audio">
+            <div class="cat-top"><h3>earshot + sound_design.py</h3><span class="ver-pill">v1.0.0</span></div>
+            <p>Frame- and sample-exact SFX synthesis on CPU (pinned GitHub commit), plus Openverse CC0/PDM search, sidechain ducking, and -14 LUFS normalize.</p>
+            <div class="cat-meta"><span>MIT &middot; Clipwing ref</span><a href="https://github.com/playlikeboy/video-studio/blob/main/skills/video-studio/references/sound-design.md" target="_blank" rel="noopener">Sound guide</a></div>
+          </article>
+
+          <article class="cat-card" data-category="audio">
+            <div class="cat-top"><h3>Whisper / PySceneDetect / OTIO</h3><span class="ver-pill">Optional</span></div>
+            <p>Local faster-whisper / WhisperX transcription, PySceneDetect shot boundaries, Auto-Editor jump cuts, and OpenTimelineIO exchange.</p>
+            <div class="cat-meta"><span>Opt-in adapters</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/performance.md" target="_blank" rel="noopener">Performance</a></div>
+          </article>
+
+          <article class="cat-card" data-category="manual">
+            <div class="cat-top"><h3>WeftCut</h3><span class="ver-pill">v0.5.6</span></div>
+            <p>Evaluated manual desktop timeline editor with LGPL-2.1-or-later decode and optional GPL-3.0 sidecar packaging. Kept outside the core installer.</p>
+            <div class="cat-meta"><span>Manual external</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/weftcut.md" target="_blank" rel="noopener">WeftCut notes</a></div>
+          </article>
+
+          <article class="cat-card" data-category="manual">
+            <div class="cat-top"><h3>OpenChatCut</h3><span class="ver-pill">v0.2.17</span></div>
+            <p>Standalone AGPL local multitrack editor with explicit human-in-the-loop MCP approval boundaries and optional Remotion workflow separation.</p>
+            <div class="cat-meta"><span>AGPL &middot; Standalone</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/openchatcut.md" target="_blank" rel="noopener">OpenChatCut notes</a></div>
+          </article>
+
+          <article class="cat-card" data-category="manual">
+            <div class="cat-top"><h3>Kinocut</h3><span class="ver-pill">v1.16.5</span></div>
+            <p>Guardrailed Python 3.11+ editing MCP server documented as a pinned manual <code>uvx</code> alternative alongside <code>ffmpeg-skill</code>.</p>
+            <div class="cat-meta"><span>Apache-2.0 &middot; uvx</span><a href="https://github.com/playlikeboy/video-studio/blob/main/docs/tooling.md" target="_blank" rel="noopener">Selection guide</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <span>Video Studio &middot; MIT License &middot; Built for local-first AI video workflows.</span>
+      <div class="foot-links">
+        <a href="https://github.com/playlikeboy/video-studio" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/playlikeboy/video-studio/blob/main/docs/project-format.md" target="_blank" rel="noopener">Project Format</a>
+        <a href="https://github.com/playlikeboy/video-studio/blob/main/docs/design-systems.md" target="_blank" rel="noopener">Design Systems</a>
+        <a href="https://github.com/playlikeboy/video-studio/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const copyWithFeedback = async (btn, text) => {
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        } catch (_) {
+          btn.textContent = "Copy failed";
+        }
+      };
+
+      document.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", () => copyWithFeedback(btn, btn.getAttribute("data-copy")));
+      });
+
+      // Stage view switcher (16:9 showcase, 9:16 reel, 4x2 contact sheet)
+      const stageSpecs = {
+        wide: "1280x720 · 30fps · -14.23 LUFS",
+        reel: "540x960 (9:16 blur-fill) · 4.8s cut",
+        sheet: "1320x390 · 4x2 frame sample grid"
+      };
+      const specEl = document.getElementById("stageSpec");
+      document.querySelectorAll("[data-stage]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-stage");
+          document.querySelectorAll("[data-stage]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          document.querySelectorAll("[data-stage-panel]").forEach((panel) => {
+            const match = panel.getAttribute("data-stage-panel") === mode;
+            panel.hidden = !match;
+            const vid = panel.querySelector("video");
+            if (vid && !match) vid.pause();
+          });
+          specEl.textContent = stageSpecs[mode] || "";
+        });
+      });
+
+      // Interactive CLI explorer
+      const cliExamples = {
+        reframe: {
+          script: "video_ops.py",
+          cmd: "python3 skills/video-studio/scripts/video_ops.py reframe cut.mp4 \\\n  -o exports/reel.mp4 --aspect 9:16 --mode blur-fill \\\n  --preset presets/creator-bold.json",
+          out: "{\n  \"operation\": \"reframe\",\n  \"mode\": \"blur-fill\",\n  \"preset\": \"creator-bold\",\n  \"targetCanvas\": { \"width\": 1080, \"height\": 1920 },\n  \"video\": { \"codec\": \"h264\", \"aspectRatio\": \"9:16\", \"fps\": 30.0 },\n  \"durationSeconds\": 4.8\n}"
+        },
+        trim: {
+          script: "video_ops.py",
+          cmd: "python3 skills/video-studio/scripts/video_ops.py trim raw.mp4 \\\n  -o exports/cut.mp4 --start 00:02.200 --duration 4.8 --accurate",
+          out: "{\n  \"operation\": \"trim\",\n  \"mode\": \"accurate\",\n  \"startSeconds\": 2.2,\n  \"endSeconds\": 7.0,\n  \"durationSeconds\": 4.8,\n  \"keyframeNote\": null\n}"
+        },
+        caption: {
+          script: "video_ops.py",
+          cmd: "python3 skills/video-studio/scripts/video_ops.py caption exports/reel.mp4 \\\n  -o exports/captioned.mp4 --subtitles subs.srt \\\n  --preset presets/creator-bold.json --position bottom-safe",
+          out: "{\n  \"operation\": \"caption\",\n  \"preset\": \"creator-bold\",\n  \"position\": \"bottom-safe\",\n  \"output\": \"exports/captioned.mp4\",\n  \"durationSeconds\": 4.8\n}"
+        },
+        sheet: {
+          script: "video_ops.py",
+          cmd: "python3 skills/video-studio/scripts/video_ops.py contact-sheet export.mp4 \\\n  -o exports/sheet.png --cols 4 --rows 2 --width 320",
+          out: "{\n  \"operation\": \"contact-sheet\",\n  \"columns\": 4,\n  \"rows\": 2,\n  \"tileWidth\": 320,\n  \"timestamps\": [0.56, 1.68, 2.81, 3.93, 5.06, 6.18, 7.31, 8.43]\n}"
+        },
+        sound: {
+          script: "sound_design.py",
+          cmd: "python3 skills/video-studio/scripts/sound_design.py render cues.json \\\n  --video exports/captioned.mp4 -o exports/final_mix.mp4 --stems",
+          out: "{\n  \"output\": \"exports/final_mix.mp4\",\n  \"sfxStem\": \"exports/final_mix.sfx.wav\",\n  \"loudness\": { \"mixBefore\": -20.1, \"output\": -14.23, \"outputTruePeak\": -2.61 },\n  \"attributionRequired\": false\n}"
+        },
+        qc: {
+          script: "video_ops.py",
+          cmd: "python3 skills/video-studio/scripts/video_ops.py qc exports/final_mix.mp4 \\\n  --min-width 1080 --require-audio --target-lufs -14",
+          out: "{\n  \"operation\": \"qc\",\n  \"passed\": true,\n  \"loudness\": { \"integratedLufs\": -14.23, \"truePeakDb\": -2.61 },\n  \"warnings\": [],\n  \"failures\": []\n}"
+        }
+      };
+
+      const cliCmdEl = document.getElementById("cliCmdText");
+      const cliOutEl = document.getElementById("cliOutText");
+      const cliScriptEl = document.getElementById("cliScriptLabel");
+      let currentCliCmd = "";
+      const selectOp = (op) => {
+        const entry = cliExamples[op];
+        if (!entry) return;
+        currentCliCmd = entry.cmd;
+        cliCmdEl.textContent = entry.cmd;
+        cliOutEl.textContent = entry.out;
+        cliScriptEl.textContent = entry.script;
+        document.querySelectorAll("[data-op]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-op") === op));
+        });
+      };
+      document.querySelectorAll("[data-op]").forEach((b) => {
+        b.addEventListener("click", () => selectOp(b.getAttribute("data-op")));
+      });
+      document.getElementById("copyCliBtn").addEventListener("click", (e) => {
+        copyWithFeedback(e.currentTarget, currentCliCmd.replace(/\\\n\s*/g, " "));
+      });
+      selectOp("reframe");
+
+      // Preset switcher backed by actual presets/*.json tokens
+      const presets = {
+        "creator-bold": {
+          aspect: "9:16", fps: 30, bg: "#101218", surface: "#252525", fg: "#FFFFFF",
+          accent: "#FF7A18", display: "Montserrat ExtraBold", captionBg: "pill-high-contrast",
+          easing: "power3.out", duck: "-11 dB", radius: "14px", portrait: true,
+          title: "Punch-ins & live hooks"
+        },
+        "tech-editorial": {
+          aspect: "16:9", fps: 30, bg: "#0B101B", surface: "#172033", fg: "#F8FAFC",
+          accent: "#38BDF8", display: "Space Grotesk", captionBg: "translucent",
+          easing: "power2.out", duck: "-12 dB", radius: "10px", portrait: false,
+          title: "Code & UI explainers"
+        },
+        "cinematic": {
+          aspect: "16:9", fps: 24, bg: "#08090C", surface: "#181B21", fg: "#F3F0E8",
+          accent: "#D9B77E", display: "Cormorant Garamond", captionBg: "soft-shadow",
+          easing: "sine.inOut", duck: "-14 dB", radius: "4px", portrait: false,
+          title: "Slow fades & storytelling"
+        },
+        "swiss-minimal": {
+          aspect: "16:9", fps: 30, bg: "#F4F3EF", surface: "#E7E6E1", fg: "#121212",
+          accent: "#D6FF40", display: "Helvetica Neue Bold", captionBg: "solid-high-contrast",
+          easing: "power2.out", duck: "-10 dB", radius: "0px", portrait: false,
+          title: "Grid-locked editorial"
+        },
+        "neo-brutalist": {
+          aspect: "9:16", fps: 30, bg: "#F4F1E8", surface: "#FFFFFF", fg: "#111111",
+          accent: "#FF5630", display: "Arial Black", captionBg: "solid",
+          easing: "power4.out", duck: "-12 dB", radius: "0px", portrait: true,
+          title: "Hard edges & slam cuts"
+        },
+        "luxury-editorial": {
+          aspect: "16:9", fps: 24, bg: "#111110", surface: "#242321", fg: "#F4F0E8",
+          accent: "#C9AE7B", display: "Didot", captionBg: "soft-shadow",
+          easing: "power2.inOut", duck: "-15 dB", radius: "2px", portrait: false,
+          title: "Restrained launch pacing"
+        },
+        "retro-analog": {
+          aspect: "9:16", fps: 30, bg: "#16131A", surface: "#27212B", fg: "#FFF2D9",
+          accent: "#FE6F61", display: "Arial Black", captionBg: "solid-high-contrast",
+          easing: "power2.out", duck: "-12 dB", radius: "6px", portrait: true,
+          title: "Warm grain & chromatic cues"
+        }
+      };
+
+      const presetButtons = document.getElementById("presetButtons");
+      const pf = document.getElementById("presetFrame");
+      const pfTag = document.getElementById("pfTag");
+      const pfTitle = document.getElementById("pfTitle");
+      const pfCaption = document.getElementById("pfCaption");
+      const presetTokens = document.getElementById("presetTokens");
+
+      const renderPreset = (key) => {
+        const p = presets[key];
+        presetButtons.querySelectorAll("button").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.preset === key));
+        });
+        pf.classList.toggle("portrait", p.portrait);
+        pf.style.background = p.bg;
+        pf.style.color = p.fg;
+        pf.style.borderRadius = p.radius;
+        pf.style.borderColor = p.accent;
+        pfTag.textContent = `${key} · ${p.aspect} · ${p.fps}fps`;
+        pfTag.style.color = p.accent;
+        pfTitle.textContent = p.title;
+        pfTitle.style.fontFamily = p.display + ", sans-serif";
+        pfCaption.style.background = p.accent;
+        pfCaption.style.color = "#111111";
+        pfCaption.style.borderRadius = p.radius;
+        pfCaption.textContent = `caption: ${p.captionBg}`;
+
+        const rows = [
+          ["canvas", `${p.aspect} @ ${p.fps} fps`],
+          ["display type", p.display],
+          ["motion easing", p.easing],
+          ["caption mode", p.captionBg],
+          ["music ducking", p.duck],
+          ["bg / accent", `${p.bg} / ${p.accent}`]
+        ];
+        presetTokens.innerHTML = rows.map(([k, v]) =>
+          `<div class="token-row"><span class="token-key">${k}</span><span class="token-val">${v}</span></div>`
+        ).join("");
+      };
+
+      Object.entries(presets).forEach(([key, p]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-item";
+        btn.dataset.preset = key;
+        btn.setAttribute("aria-pressed", String(key === "creator-bold"));
+        btn.innerHTML = `<span><span class="pname">${key}</span><span class="paspect">${p.aspect} &middot; ${p.fps}fps</span></span><span class="swatch-pair"><span class="swatch-dot" style="background:${p.bg}"></span><span class="swatch-dot" style="background:${p.accent}"></span></span>`;
+        btn.addEventListener("click", () => renderPreset(key));
+        presetButtons.appendChild(btn);
+      });
+      renderPreset("creator-bold");
+
+      // Interactive install command builder
+      let scope = "user";
+      const installOut = document.getElementById("installCmdOut");
+      const updateInstallCmd = () => {
+        const picked = Array.from(document.querySelectorAll("#toolChecks input:checked")).map((i) => i.value);
+        const scopeFlag = scope === "project" ? " --scope project" : "";
+        const toolsFlag = picked.length ? ` --with-tools ${picked.join(",")}` : " --yes";
+        installOut.textContent =
+          `git clone https://github.com/playlikeboy/video-studio.git\n` +
+          `cd video-studio\n` +
+          `python3 scripts/install.py${scopeFlag}${toolsFlag}`;
+      };
+      document.querySelectorAll("[data-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          scope = btn.getAttribute("data-scope");
+          document.querySelectorAll("[data-scope]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          updateInstallCmd();
+        });
+      });
+      document.querySelectorAll("#toolChecks input").forEach((cb) => {
+        cb.addEventListener("change", updateInstallCmd);
+      });
+      document.getElementById("copyInstallBtn").addEventListener("click", (e) => {
+        copyWithFeedback(e.currentTarget, installOut.textContent);
+      });
+      updateInstallCmd();
+
+      // OS FFmpeg guidance
+      const osCommands = {
+        mac: "brew install ffmpeg\nffmpeg -version && ffprobe -version",
+        linux: "sudo apt install ffmpeg\nffmpeg -version && ffprobe -version",
+        win: "winget install ffmpeg\npy -3 scripts/install.py"
+      };
+      const osOut = document.getElementById("osCmdOut");
+      const setOs = (osKey) => {
+        osOut.textContent = osCommands[osKey];
+        document.querySelectorAll("[data-os]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-os") === osKey));
+        });
+      };
+      document.querySelectorAll("[data-os]").forEach((b) => {
+        b.addEventListener("click", () => setOs(b.getAttribute("data-os")));
+      });
+      document.getElementById("copyOsBtn").addEventListener("click", (e) => {
+        copyWithFeedback(e.currentTarget, osOut.textContent);
+      });
+      setOs("mac");
+
+      // Integration category filter
+      document.querySelectorAll("[data-cat-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-cat-filter");
+          document.querySelectorAll("[data-cat-filter]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          document.querySelectorAll("#catalogueGrid .cat-card").forEach((card) => {
+            const match = target === "all" || card.getAttribute("data-category") === target;
+            card.hidden = !match;
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

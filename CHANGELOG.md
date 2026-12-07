@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Add `skills/video-studio/scripts/video_ops.py` and end-to-end FFmpeg test suite (`tests/test_video_ops.py`) providing stdlib+FFmpeg `probe`, `trim` (stream-copy and `--accurate`), `reframe` (`crop`, `blur-fill`, `pad`), preset-styled `caption` burn-in, `proxy` generation, `contact-sheet`, and `-14 LUFS`/decode `qc` gates.
+- Add rendered before/after pipeline showcase video (`docs/media/showcase-demo.mp4`), derived 9:16 `blur-fill` export (`docs/media/reel-creator-bold.mp4`), poster, and `video_ops.py` contact sheet (`docs/media/contact-sheet.png`), mixed at -14 LUFS with `earshot` + `sound_design.py`.
+- Redesign GitHub Pages (`docs/index.html`) as an editorial screening room & interactive preset studio with live showcase playback, interactive design-token previewer for all 7 presets, and `npx skills add` + `install.py` builders.
+- Improve `SKILL.md` activation triggers (`Use when...`) and add `npx skills add playlikeboy/video-studio` quick-install instructions (resolving #6).
 - Add sound design (#9). The bundled `skills/video-studio/scripts/sound_design.py` uses only the standard library and FFmpeg. It places earshot-rendered, Openverse or local sound effects on exact frames and samples, with optional peak alignment. It drafts cues from hard cuts, sidechain-ducks a music bed under the original audio or a voice stem, normalises to -14 LUFS with an oversampled true-peak ceiling, and muxes without re-encoding video. It writes a report, a credits file and an optional SFX stem.
 - Openverse access is opt-in (`--allow-network`) and defaults to CC0/PDM. CC BY is opt-in and recorded with attribution. Every result is re-checked locally by licence. Downloads are HTTPS-only and size-limited.
 - Add `earshot` (pinned v1.0.0 GitHub commit; not the PyPI name) as an optional installer tool and doctor check.
