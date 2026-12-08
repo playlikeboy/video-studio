@@ -1,0 +1,64 @@
+{
+  "name": "meme-creator",
+  "version": "1.0.0",
+  "description": "High-retention creator Reels, Shorts, and YouTube meme style with anti-startle SFX lanes, fast pattern interrupts, and safe-zone punch captions.",
+  "canvas": {
+    "aspectRatio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "colors": {
+    "background": "#0E0F13",
+    "surface": "#1B1E28",
+    "foreground": "#FFFFFF",
+    "muted": "#C9CED8",
+    "accent": "#FFDF35"
+  },
+  "typography": {
+    "display": "Anton",
+    "body": "Inter",
+    "mono": "JetBrains Mono",
+    "scale": {
+      "hero": 112,
+      "title": 74,
+      "subtitle": 46,
+      "body": 36,
+      "caption": 52
+    }
+  },
+  "layout": {
+    "safeMargin": 90,
+    "gridColumns": 8,
+    "gutter": 20,
+    "cornerRadius": 18
+  },
+  "motion": {
+    "entrance": "pop-slide",
+    "exit": "hard-cut",
+    "easing": "back.out(1.5)",
+    "staggerSeconds": 0.03,
+    "preferredDurationSeconds": 0.24
+  },
+  "captions": {
+    "style": "bold-word-highlight",
+    "position": "center-lower-safe",
+    "maxLines": 2,
+    "background": "strong-shadow"
+  },
+  "transitions": [
+    "hard-cut",
+    "punch-zoom",
+    "whip-pan",
+    "flash-cut"
+  ],
+  "audio": {
+    "speechPriority": true,
+    "musicDuckingDb": -14,
+    "effectsStyle": "meme-punch"
+  },
+  "assets": {
+    "fontsNotBundled": true,
+    "logosOptional": true
+  }
+}

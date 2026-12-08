@@ -6,6 +6,7 @@ Each preset is a small, versioned JSON file. It describes visual language; it do
 - `swiss-minimal.json`
 - `cinematic.json`
 - `creator-bold.json`
+- `meme-creator.json`
 - `neo-brutalist.json`
 - `luxury-editorial.json`
 - `retro-analog.json`

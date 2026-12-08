@@ -270,6 +270,46 @@ class VideoOpsIntegrationTests(unittest.TestCase):
             payload = json.loads(fail_report.stderr)
             self.assertFalse(payload["passed"])
 
+    def test_overlay_and_concat_pipeline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            base = make_synthetic_clip(work / "base.mp4", duration=2.5, size="640x360", with_audio=True)
+            meme = make_synthetic_clip(work / "meme.mp4", duration=1.0, size="320x240", with_audio=True)
+            silent = make_synthetic_clip(work / "silent.mp4", duration=0.8, size="480x270", with_audio=False)
+
+            cutaway_out = work / "cutaway.mp4"
+            cut_res = run_cli_json([
+                "overlay", str(base), str(meme), "-o", str(cutaway_out),
+                "--start", "0.6", "--duration", "0.8", "--mode", "cutaway", "--encode-preset", "ultrafast",
+            ])
+            self.assertEqual(cut_res["result"]["video"]["width"], 640)
+            self.assertEqual(cut_res["result"]["video"]["height"], 360)
+            self.assertIsNotNone(cut_res["result"]["audio"])
+
+            pip_out = work / "pip.mp4"
+            pip_res = run_cli_json([
+                "overlay", str(base), str(meme), "-o", str(pip_out),
+                "--start", "0.4", "--duration", "0.8", "--mode", "pip",
+                "--position", "bottom-right", "--scale", "0.3", "--encode-preset", "ultrafast",
+            ])
+            self.assertEqual(pip_res["audioMode"], "mix")
+
+            chroma_out = work / "chroma.mp4"
+            chroma_res = run_cli_json([
+                "overlay", str(base), str(meme), "-o", str(chroma_out),
+                "--start", "0.2", "--duration", "0.6", "--mode", "chroma",
+                "--chroma-color", "#00FF00", "--audio-mode", "keep-base", "--encode-preset", "ultrafast",
+            ])
+            self.assertEqual(chroma_res["result"]["video"]["width"], 640)
+
+            concat_out = work / "joined.mp4"
+            concat_res = run_cli_json([
+                "concat", str(base), str(silent), "-o", str(concat_out),
+                "--aspect", "16:9", "--width", "640", "--height", "360", "--encode-preset", "ultrafast",
+            ])
+            self.assertGreater(concat_res["result"]["durationSeconds"], 3.0)
+            self.assertIsNotNone(concat_res["result"]["audio"])
+
 
 if __name__ == "__main__":
     unittest.main()

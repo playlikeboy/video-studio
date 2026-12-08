@@ -752,6 +752,196 @@ def run_qc(args: argparse.Namespace) -> dict[str, Any]:
     return report
 
 
+OVERLAY_POSITIONS: dict[str, tuple[str, str]] = {
+    "top-left": ("{m}", "{m}"),
+    "top-right": ("W-w-{m}", "{m}"),
+    "bottom-left": ("{m}", "H-h-{m}"),
+    "bottom-right": ("W-w-{m}", "H-h-{m}"),
+    "center": ("(W-w)/2", "(H-h)/2"),
+}
+
+
+def run_overlay(args: argparse.Namespace) -> dict[str, Any]:
+    """Composite a meme cutaway, PiP reaction, or chroma-keyed overlay onto a base video."""
+    ffmpeg = require_binary("ffmpeg")
+    base = ensure_input_file(args.base)
+    over = ensure_input_file(args.overlay)
+    out = ensure_output_path(args.output, inputs=[base, over], overwrite=args.overwrite)
+
+    base_info = probe_media(base)
+    over_info = probe_media(over)
+    if not base_info.get("video") or not over_info.get("video"):
+        raise VideoOpsError("Both base and overlay inputs must contain a video stream")
+
+    base_w = even_dimension(int(base_info["video"]["width"]))
+    base_h = even_dimension(int(base_info["video"]["height"]))
+    start = parse_timecode(args.start)
+    max_over_dur = float(over_info.get("durationSeconds") or 0.0)
+    clip_dur = parse_timecode(args.duration) if args.duration is not None else max_over_dur
+    if clip_dur <= 0:
+        raise VideoOpsError("Overlay duration must be > 0 seconds")
+    if max_over_dur > 0:
+        clip_dur = min(clip_dur, max_over_dur)
+    end = round(start + clip_dur, 6)
+
+    scale_frac = float(args.scale)
+    if not (0.05 <= scale_frac <= 1.0):
+        raise VideoOpsError(f"--scale must be between 0.05 and 1.0, got {scale_frac}")
+    margin = max(0, int(args.margin))
+
+    v_steps = [f"trim=start=0:duration={clip_dur:.6f}", f"setpts=PTS-STARTPTS+{start:.6f}/TB"]
+    if args.mode == "cutaway":
+        v_steps.extend([
+            f"scale={base_w}:{base_h}:force_original_aspect_ratio=decrease",
+            f"pad={base_w}:{base_h}:(ow-iw)/2:(oh-ih)/2:color=black",
+            "setsar=1",
+        ])
+        pos_x, pos_y = "0", "0"
+    else:
+        target_w = even_dimension(max(16, int(round(base_w * scale_frac))))
+        v_steps.extend([f"scale={target_w}:-2", "setsar=1"])
+        if args.mode == "chroma":
+            chroma_hex = hex_to_ffmpeg_color(args.chroma_color)
+            v_steps.append(
+                f"format=rgba,chromakey=color={chroma_hex}:similarity={args.similarity:.3f}:blend={args.blend:.3f}"
+            )
+        px_tmpl, py_tmpl = OVERLAY_POSITIONS[args.position]
+        pos_x = px_tmpl.format(m=margin)
+        pos_y = py_tmpl.format(m=margin)
+
+    graph = [
+        f"[0:v]setpts=PTS-STARTPTS[basev]",
+        f"[1:v]{','.join(v_steps)}[ovv]",
+        f"[basev][ovv]overlay=x={pos_x}:y={pos_y}:enable='between(t\\,{start:.6f}\\,{end:.6f})':eof_action=pass,format=yuv420p[vout]",
+    ]
+
+    cmd = [ffmpeg, "-y" if args.overwrite else "-n", "-i", str(base), "-i", str(over)]
+    has_base_a = base_info.get("audio") is not None
+    has_over_a = over_info.get("audio") is not None
+    audio_mode = args.audio_mode
+
+    maps = ["-map", "[vout]"]
+    audio_out_mode = "none"
+    if has_base_a or (has_over_a and audio_mode != "keep-base"):
+        sr = (base_info.get("audio") or {}).get("sampleRate") or 48000
+        dur = float(base_info.get("durationSeconds") or end)
+        delay_ms = int(round(start * 1000))
+        if audio_mode == "keep-base" or not has_over_a:
+            if has_base_a:
+                maps += ["-map", "0:a"]
+                audio_out_mode = "copy-or-reencode-base"
+        elif not has_base_a:
+            graph.append(
+                f"[1:a]atrim=start=0:duration={clip_dur:.6f},asetpts=PTS-STARTPTS,"
+                f"aresample={sr},aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                f"volume={args.overlay_gain_db}dB,adelay={delay_ms}|{delay_ms},apad=whole_dur={dur:.6f}[aout]"
+            )
+            maps += ["-map", "[aout]"]
+            audio_out_mode = "overlay-only"
+        else:
+            duck_gain = 0.0 if audio_mode == "replace" else 10 ** (args.base_duck_db / 20.0)
+            base_expr = f"if(between(t\\,{start:.6f}\\,{end:.6f})\\,{duck_gain:.6f}\\,1.0)"
+            graph.append(
+                f"[0:a]aresample={sr},aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                f"volume='{base_expr}':eval=frame[ba]"
+            )
+            graph.append(
+                f"[1:a]atrim=start=0:duration={clip_dur:.6f},asetpts=PTS-STARTPTS,"
+                f"aresample={sr},aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                f"volume={args.overlay_gain_db}dB,adelay={delay_ms}|{delay_ms},apad=whole_dur={dur:.6f}[oa]"
+            )
+            graph.append("[ba][oa]amix=inputs=2:duration=first:normalize=0[aout]")
+            maps += ["-map", "[aout]"]
+            audio_out_mode = audio_mode
+
+    cmd += [
+        "-filter_complex", ";".join(graph),
+        *maps,
+        "-c:v", "libx264", "-preset", args.encode_preset, "-crf", str(args.crf), "-pix_fmt", "yuv420p",
+    ]
+    if "-map" in maps and "[aout]" in maps:
+        cmd += ["-c:a", "aac", "-b:a", "192k"]
+    elif has_base_a and audio_out_mode == "copy-or-reencode-base":
+        cmd += ["-c:a", "copy"]
+    cmd += ["-movflags", "+faststart", str(out)]
+    run_subprocess(cmd)
+    return {
+        "operation": "overlay",
+        "mode": args.mode,
+        "base": str(base),
+        "overlay": str(over),
+        "output": str(out),
+        "window": {"start": start, "end": end, "duration": round(clip_dur, 6)},
+        "audioMode": audio_out_mode,
+        "result": probe_media(out),
+    }
+
+
+def run_concat(args: argparse.Namespace) -> dict[str, Any]:
+    """Concatenate multiple clips cleanly onto a unified resolution, frame rate, and audio track."""
+    ffmpeg = require_binary("ffmpeg")
+    if len(args.inputs) < 2:
+        raise VideoOpsError("concat requires at least 2 input video files")
+    inputs = [ensure_input_file(p) for p in args.inputs]
+    out = ensure_output_path(args.output, inputs=inputs, overwrite=args.overwrite)
+    preset = load_preset(args.preset)
+    probes = [probe_media(p) for p in inputs]
+    for path, info in zip(inputs, probes):
+        if not info.get("video"):
+            raise VideoOpsError(f"Input lacks a video stream: {path}")
+
+    first_v = probes[0]["video"]
+    if args.aspect or args.width is not None or args.height is not None or preset is not None:
+        target_w, target_h = resolve_canvas(args.aspect, args.width, args.height, preset)
+    else:
+        target_w = even_dimension(int(first_v["width"]))
+        target_h = even_dimension(int(first_v["height"]))
+
+    fps = float(args.fps or (preset or {}).get("canvas", {}).get("fps") or first_v.get("fps") or 30.0)
+    any_audio = any(info.get("audio") is not None for info in probes)
+    sr = 48000
+
+    cmd = [ffmpeg, "-y" if args.overwrite else "-n"]
+    for p in inputs:
+        cmd += ["-i", str(p)]
+
+    graph: list[str] = []
+    concat_inputs: list[str] = []
+    for idx, info in enumerate(probes):
+        graph.append(
+            f"[{idx}:v]scale={target_w}:{target_h}:force_original_aspect_ratio=decrease,"
+            f"pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,"
+            f"fps={fps:.4f},format=yuv420p[v{idx}]"
+        )
+        concat_inputs.append(f"[v{idx}]")
+        if any_audio:
+            dur = max(0.05, float(info.get("durationSeconds") or 0.1))
+            if info.get("audio") is not None:
+                graph.append(
+                    f"[{idx}:a]aresample={sr},aformat=sample_fmts=fltp:channel_layouts=stereo[a{idx}]"
+                )
+            else:
+                graph.append(
+                    f"aevalsrc=0|0:s={sr}:c=stereo:d={dur:.6f}[a{idx}]"
+                )
+            concat_inputs.append(f"[a{idx}]")
+
+    a_count = 1 if any_audio else 0
+    graph.append("".join(concat_inputs) + f"concat=n={len(inputs)}:v=1:a={a_count}" + ("[vout][aout]" if any_audio else "[vout]"))
+    cmd += ["-filter_complex", ";".join(graph), "-map", "[vout]"]
+    if any_audio:
+        cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-c:v", "libx264", "-preset", args.encode_preset, "-crf", str(args.crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
+    run_subprocess(cmd)
+    return {
+        "operation": "concat",
+        "inputs": [str(p) for p in inputs],
+        "output": str(out),
+        "canvas": {"width": target_w, "height": target_h, "fps": fps},
+        "result": probe_media(out),
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the CLI parser for all `video_ops.py` subcommands."""
     parser = argparse.ArgumentParser(
@@ -845,6 +1035,38 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exit 0 with structured JSON report even when QC gates fail",
     )
+
+    p_over = sub.add_parser("overlay", help="Composite a cutaway, corner PiP, or chroma-keyed clip onto a base video.")
+    p_over.add_argument("base", help="Base video file")
+    p_over.add_argument("overlay", help="Overlay / meme / B-roll video file")
+    p_over.add_argument("-o", "--output", required=True, help="Output video path")
+    p_over.add_argument("--start", default="0", help="Start timestamp on base timeline")
+    p_over.add_argument("--duration", default=None, help="Overlay duration limit")
+    p_over.add_argument("--mode", choices=["cutaway", "pip", "chroma"], default="cutaway")
+    p_over.add_argument("--position", choices=list(OVERLAY_POSITIONS), default="top-right")
+    p_over.add_argument("--scale", type=float, default=0.35, help="Overlay width fraction of base width (pip/chroma)")
+    p_over.add_argument("--margin", type=int, default=36, help="Corner margin in pixels")
+    p_over.add_argument("--chroma-color", default="#00FF00", help="Hex key color for chroma mode")
+    p_over.add_argument("--similarity", type=float, default=0.14, help="Chroma similarity tolerance")
+    p_over.add_argument("--blend", type=float, default=0.08, help="Chroma edge blend")
+    p_over.add_argument("--audio-mode", choices=["mix", "replace", "keep-base"], default="mix")
+    p_over.add_argument("--overlay-gain-db", type=float, default=-4.0, help="Overlay gain dB when mixed")
+    p_over.add_argument("--base-duck-db", type=float, default=-10.0, help="Base audio attenuation dB during overlay")
+    p_over.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
+    p_over.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
+    p_over.add_argument("--overwrite", action="store_true", help="Overwrite existing output")
+
+    p_cat = sub.add_parser("concat", help="Join clips onto a unified resolution, fps, and stereo audio timeline.")
+    p_cat.add_argument("inputs", nargs="+", help="Ordered input video files (>= 2)")
+    p_cat.add_argument("-o", "--output", required=True, help="Output video path")
+    p_cat.add_argument("--aspect", choices=list(ASPECT_PRESETS), default=None)
+    p_cat.add_argument("--width", type=int, default=None)
+    p_cat.add_argument("--height", type=int, default=None)
+    p_cat.add_argument("--preset", default=None, help="Optional preset JSON path")
+    p_cat.add_argument("--fps", type=float, default=None, help="Target FPS (defaults to preset or first clip)")
+    p_cat.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
+    p_cat.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
+    p_cat.add_argument("--overwrite", action="store_true", help="Overwrite existing output")
     return parser
 
 
@@ -856,6 +1078,8 @@ HANDLERS = {
     "proxy": run_proxy,
     "contact-sheet": run_contact_sheet,
     "qc": run_qc,
+    "overlay": run_overlay,
+    "concat": run_concat,
 }
 
 

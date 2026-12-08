@@ -38,6 +38,7 @@ Video Studio is an orchestration skill, not a monolithic editor. It routes each 
 - Use OpenTimelineIO when an external editorial application needs timeline interchange.
 - Use Auto-Editor for a proposed rough cut, then review the resulting edit decisions before delivery.
 - Use the bundled `sound_design.py` for sound effects, music beds, ducking and loudness. Use earshot for effects rendered from words. Use Openverse for licensed music or real recordings. Use Clipwing real-sfx when the user's own SFX library should supply the sounds.
+- Use the bundled `media_sourcing.py` to search and download verified assets safely (`--allow-network` required). Keep it in `--mode editorial` (Mixkit, Openverse, Wikimedia Commons, Public-Domain Internet Archive, optional Pexels/Pixabay keys) for client/corporate work; pass `--mode creator` (and use `creator-meme-audio` + [agent-browser](https://agent-browser.dev/) for SPA quote lookup) only when meme soundboards (MyInstants, QuickSounds), meme templates (`memes.co.in`), movie/TV quotes (`playphrase.me`, `memesrc.com`, user-guided `getyarn.io`), or reaction/cutaway overlays (`video_ops.py overlay`) are explicitly requested. Never bypass anti-bot/Cloudflare challenges.
 
 Do not install optional tools or download model weights without user approval. Keep the core workflow useful offline and do not send source media to a cloud provider by default.
 

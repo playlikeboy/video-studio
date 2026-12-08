@@ -21,6 +21,9 @@ Choose an available, reliable tool instead of building a one-off editing impleme
 | Timeline exchange | OpenTimelineIO | project JSON / EDL |
 | Sound effects, music bed, ducking, loudness | bundled `scripts/sound_design.py` + earshot | FFmpeg filters by hand |
 | Licensed music / recorded SFX search | Openverse API (via `sound_design.py search`) | user-supplied licensed files |
+| Meme audio (MyInstants, QuickSounds) & B-roll/meme clips (`memes.co.in`, Mixkit, Archive) | `scripts/media_sourcing.py` (`--mode creator` opt-in; `--mode editorial` for Mixkit/Wikimedia/Archive PD) | `media_sourcing.py synth-fallback` offline SFX |
+| SPA movie/TV quote lookup (`playphrase.me`, `memesrc.com`, `getyarn.io`) | `media_sourcing.py site-urls` + [`agent-browser`](https://agent-browser.dev/) (`creator` mode; stop if CAPTCHA/Cloudflare) | `memes-co-in` / `archive-video` / `mixkit-video` |
+| Cutaway / PiP / green-screen meme compositing & clip join | bundled `scripts/video_ops.py` (`overlay`, `concat`) | FFmpeg filtergraph |
 
 ## Existing integrations to evaluate
 
@@ -38,6 +41,7 @@ Choose an available, reliable tool instead of building a one-off editing impleme
 - earshot: https://github.com/Leonxlnx/earshot
 - Clipwing real-sfx: https://github.com/Clipwing/skills/tree/main/skills/real-sfx
 - Openverse: https://github.com/WordPress/openverse
+- agent-browser: https://agent-browser.dev/
 
 ## Tool discovery checklist
 
@@ -51,4 +55,5 @@ Choose an available, reliable tool instead of building a one-off editing impleme
 
 FFmpeg is the default media engine. FableCut is an optional human-in-the-loop timeline editor; HyperFrames is the default HTML/CSS motion engine. Remotion is optional for React compositions. Do not make either renderer mandatory. Do not install several speech models by default.
 
-Optional AI providers must be explicit opt-ins. Keep the core useful offline. Make network transfer visible and user-controlled.
+- Use the bundled `media_sourcing.py` ONLY in `--mode editorial` for SaaS/corporate/client work (Mixkit, Openverse CC0/PDM, Wikimedia Commons, Internet Archive PD). Enable `--mode creator` (and `creator-meme-audio` + `agent-browser` when SPA inspection is needed) **only** when the user explicitly requests meme SFX, MyInstants, QuickSounds, Memes.co.in, PlayPhrase.me, memeSRC, Yarn, reaction overlays, or creator YouTube/Reels pacing. Never attempt to solve or bypass Cloudflare/CAPTCHA gates.
+- Optional AI providers must be explicit opt-ins. Keep the core useful offline. Make network transfer visible and user-controlled.

@@ -217,6 +217,36 @@ docs/                    User documentation and GitHub Pages site
 .github/workflows/       CI, Pages deployment and scheduled checks
 ```
 
+## Creator & Meme Media Sourcing (`media_sourcing.py`, opt-in)
+
+Video Studio enforces a strict separation between **clean editorial/corporate projects** and **meme/creator YouTube & Reels workflows**:
+
+- **Editorial / Client Mode (default):** `skills/video-studio/scripts/media_sourcing.py --mode editorial` permits only royalty-free / CC0 / public-domain sources ([Mixkit](https://mixkit.co/), [Openverse](https://github.com/WordPress/openverse), Wikimedia Commons, Public-Domain Internet Archive, or key-configured Pexels/Pixabay) plus offline `earshot` / FFmpeg `synth-fallback` SFX. Soundboard memes are blocked.
+- **Creator / Meme Mode (explicit opt-in):** Run `analyze-need` to diagnose the project brief/transcript first, then pass `--mode creator --allow-network` (or invoke the [`creator-meme-audio`](skills/creator-meme-audio/SKILL.md) skill) to:
+  - Search and download **SFX MP3s** from **MyInstants** (`--region in|us|uk|global`), **QuickSounds**, Mixkit, and offline FFmpeg `synth-fallback`.
+  - Search and download **video meme templates & reaction/B-roll MP4s** from **Memes.co.in** (including green-screen templates), **Mixkit Stock Video**, **Wikimedia Commons**, **Internet Archive**, and optional **Pexels / Pixabay** APIs.
+  - Discover **movie & TV dialogue quote clips** across **PlayPhrase.me**, **memeSRC**, and **Yarn (`getyarn.io`)** via `site-urls` and [`agent-browser`](https://agent-browser.dev/) for client-side SPAs (automatically halting without bypassing if a Cloudflare/CAPTCHA gate appears).
+  - Auto-generate transcript-matched SFX cue sheets (`suggest-cues` -> `sound_design.py render`) and composite cutaways, corner PiPs, or green-screen chroma overlays (`video_ops.py overlay` / `concat`). Every downloaded file is validated with `ffprobe` and recorded in `manifest.json` + `assets.credits.md` with `reviewRequired` flags for third-party soundboards and quotes.
+
+Quick CLI examples:
+
+```bash
+# 1. Diagnose what a creator brief or caption transcript needs
+python3 skills/video-studio/scripts/media_sourcing.py analyze-need "Indian gaming Reel with green-screen meme" --transcript captions.srt
+
+# 2. Search trending India meme SFX + Memes.co.in / Mixkit video memes
+python3 skills/video-studio/scripts/media_sourcing.py search-sfx --mode creator --region in --allow-network
+python3 skills/video-studio/scripts/media_sourcing.py search-clips "akshay" --mode creator --sources memes-co-in mixkit-video --allow-network
+
+# 3. Generate quote-site URLs + agent-browser inspection workflow (PlayPhrase.me, memeSRC, Yarn, Memes.co.in)
+python3 skills/video-studio/scripts/media_sourcing.py site-urls "wait a minute" --mode creator
+
+# 4. Composite cutaway, PiP, or green-screen (#00FF00) meme overlay cleanly onto main video
+python3 skills/video-studio/scripts/video_ops.py overlay main.mp4 broll/meme.mp4 -o edit.mp4 --start 4.2 --mode chroma --chroma-color "#00FF00"
+```
+
+See [the meme audio & clip sourcing guide](skills/video-studio/references/meme-audio-and-clips.md) and [the creator retention guide](skills/video-studio/references/creator-retention.md).
+
 ## Safety and media integrity
 
 - Never overwrite original media by default.

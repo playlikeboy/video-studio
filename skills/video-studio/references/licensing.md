@@ -29,3 +29,9 @@ Video Studio's own source is MIT-licensed. That license applies to this reposito
 - Do not install optional tools or download model weights without user approval.
 
 This is an operational summary, not legal advice. The full repository license matrix is in `docs/licensing.md` when the Video Studio source checkout is available.
+
+## Creator & Meme Media Sourcing (`media_sourcing.py`)
+
+- **`--mode editorial` (default):** Allows only Mixkit Free SFX/Video, Openverse CC0/PDM, Wikimedia Commons, Public-Domain/CC0 Internet Archive items, and key-gated Pexels/Pixabay APIs. Refuses soundboard meme sites.
+- **`--mode creator` (explicit opt-in):** Adds MyInstants and QuickSounds community soundboards, **Memes.co.in** templates (`memes-co-in`), SPA quote-clip sites (**PlayPhrase.me**, **memeSRC**, **getyarn.io** via `site-urls` / `agent-browser`), plus full Internet Archive searches, and logs `reviewRequired: true` for every soundboard, meme-template, and movie/TV quote asset in `assets.credits.md` and `manifest.json`.
+- Always respect anti-bot/CAPTCHA gates (`getyarn.io` or rate-limited portals) without bypassing them, and verify fair-use/commercial rights before distributing soundboard hits or third-party broadcast/movie clips in commercial campaigns or client deliverables.
