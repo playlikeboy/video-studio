@@ -29,6 +29,8 @@ Video Studio gives Claude reusable editing tools, production workflows, design s
 
 Generated locally using Video Studio's bundled scripts (`video_ops.py` + `sound_design.py` + `earshot` CPU SFX at `-14.2 LUFS`):
 
+![Video Studio pipeline showcase](docs/media/showcase-demo.gif)
+
 - [Watch 16:9 pipeline showcase (`showcase-demo.mp4`)](https://playlikeboy.github.io/video-studio/media/showcase-demo.mp4) · [Watch derived 9:16 `blur-fill` reel (`reel-creator-bold.mp4`)](https://playlikeboy.github.io/video-studio/media/reel-creator-bold.mp4)
 
 ![Video Studio 4x2 contact sheet generated via video_ops.py](docs/media/contact-sheet.png)
@@ -37,7 +39,7 @@ Verified upstream snapshot (2026-11-03): ffmpeg-skill v3.1.1, HyperFrames v0.9.8
 
 ## Features
 
-- **Real editing operations:** trim, cut, split, join, crop, resize, speed changes, freeze frames, audio mixing, transitions, overlays and exports.
+- **Real editing operations:** trim, silence removal, scene split, speed change, join, crop, resize, caption burn-in, overlays, project-manifest render and QC.
 - **Creator workflows:** talking-head edits, Shorts/Reels, podcasts, tutorials, product demos, explainers, event recaps and cinematic montages.
 - **Motion graphics:** reusable HTML/CSS/GSAP compositions using [HyperFrames](https://github.com/heygen-com/hyperframes), with [Remotion](https://www.remotion.dev/) as an optional React renderer.
 - **Interactive timeline editing:** optional [FableCut](https://github.com/ronak-create/FableCut) browser editor with MCP controls, live preview, version history and agent-driven exports.
@@ -59,9 +61,11 @@ Verified upstream snapshot (2026-11-03): ffmpeg-skill v3.1.1, HyperFrames v0.9.8
 
 ### Install
 
-Add the Skill directly to Claude Code, Codex, or OpenCode without cloning first:
+One command, no clone required:
 
     npx skills add playlikeboy/video-studio
+
+Then confirm FFmpeg is available (`ffmpeg -version` and `ffprobe -version`).
 
 Or clone the repository to run the cross-platform interactive installer (which checks FFmpeg/FFprobe and asks before adding optional adapters):
 
@@ -81,7 +85,15 @@ Install only the core Skill non-interactively:
 
 The installer copies only skills/video-studio/, preserves unrelated files and does not modify the bundled Skill source. See the [interactive installation guide](docs/installation.md) for OS commands, tool requirements and licensing notes.
 
-### Try it
+### Try it without footage
+
+```bash
+git clone https://github.com/playlikeboy/video-studio.git
+cd video-studio
+python3 scripts/quickstart.py
+```
+
+That generates a synthetic clip, removes silence, reframes to 9:16, burns captions, writes a contact sheet, runs QC and renders a `project.json` edit into `exports/quickstart/`. See [examples/quickstart.md](examples/quickstart.md).
 
 Ask Claude:
 
@@ -146,11 +158,33 @@ Openverse runs only with `--allow-network`. It accepts CC0 and public-domain ite
 S=skills/video-studio/scripts
 python3 $S/video_ops.py probe clip.mp4
 python3 $S/video_ops.py trim clip.mp4 -o cut.mp4 --start 2.0 --duration 12.0 --accurate
-python3 $S/video_ops.py reframe cut.mp4 -o reel.mp4 --aspect 9:16 --mode blur-fill --preset presets/creator-bold.json
+python3 $S/video_ops.py silence cut.mp4 -o tight.mp4 --margin 0.12
+python3 $S/video_ops.py scenes tight.mp4 --output-dir exports/scenes
+python3 $S/video_ops.py speed tight.mp4 -o fast.mp4 --speed 1.25
+python3 $S/video_ops.py reframe tight.mp4 -o reel.mp4 --aspect 9:16 --mode blur-fill --preset presets/creator-bold.json
 python3 $S/video_ops.py caption reel.mp4 -o captioned.mp4 --subtitles subs.srt --preset presets/creator-bold.json
+python3 $S/video_ops.py render-project exports/quickstart/project.json -o exports/quickstart/project-render.mp4 --workspace exports/quickstart --overwrite
 python3 $S/video_ops.py contact-sheet captioned.mp4 -o sheet.png --cols 4 --rows 2
 python3 $S/video_ops.py qc captioned.mp4 --target-lufs -14 --require-audio
 ```
+
+`silence` without `-o` only reports ranges. `scenes` without `--output-dir` only reports cuts. `render-project` reads the first video track of a schema `1.0.0` manifest and writes a new file.
+
+## How this compares
+
+Video Studio is a local Skill plus deterministic helpers. It orchestrates FFmpeg and optional editors; it does not replace a full NLE or a hosted generator.
+
+| Need | Video Studio | Typical alternative |
+|---|---|---|
+| Agent Skill for Claude Code / Codex | Bundled `SKILL.md`, presets, QC loop | HyperFrames plugin, Remotion skills, ffmpeg-skill |
+| Cut, reframe, caption, QC on your machine | `video_ops.py`, stdlib + FFmpeg | Kinocut, ffmpeg-skill, hand-written FFmpeg |
+| Remove dead air | Built-in `silence` using FFmpeg `silencedetect` | Auto-Editor |
+| HTML/CSS motion graphics | Optional HyperFrames adapter | HyperFrames itself |
+| React compositions | Optional Remotion adapter; review the license | Remotion |
+| Timeline UI | Optional FableCut / documented desktop editors | WeftCut, OpenChatCut, FableCut |
+| Frame-accurate SFX and -14 LUFS | Bundled `sound_design.py` | earshot plus a manual mix |
+
+Use the specialist tool when that is the whole job. Use Video Studio when an agent needs one local workflow: inspect, edit, preview, verify, deliver.
 
 ## Performance principles
 
@@ -280,6 +314,13 @@ See [the meme audio & clip sourcing guide](skills/video-studio/references/meme-a
 ## Contributing
 
 Issues, presets, documentation, editing adapters and tested workflow examples are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR.
+
+Good first contributions:
+
+- Add a synthetic-media test for an existing `video_ops.py` command
+- Document a verified FFmpeg install path for one more OS
+- Add a caption-style example for one preset
+- Improve a template's expected inputs and QC checklist
 
 ---
 

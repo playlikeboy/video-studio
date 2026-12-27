@@ -942,6 +942,552 @@ def run_concat(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+SILENCE_START_RE = re.compile(r"silence_start:\s*(-?[0-9]+(?:\.[0-9]+)?)")
+SILENCE_END_RE = re.compile(r"silence_end:\s*(-?[0-9]+(?:\.[0-9]+)?)")
+SCENE_TIME_RE = re.compile(r"pts_time:\s*([0-9]+(?:\.[0-9]+)?)")
+SAFE_RELATIVE_RE = re.compile(r"^[A-Za-z]:/")
+
+
+def parse_silence_events(stderr: str) -> list[tuple[float, float]]:
+    """Parse FFmpeg `silencedetect` stderr into `[start, end]` silence ranges."""
+    starts: list[float] = []
+    ranges: list[tuple[float, float]] = []
+    for line in stderr.splitlines():
+        start_match = SILENCE_START_RE.search(line)
+        if start_match:
+            starts.append(max(0.0, float(start_match.group(1))))
+            continue
+        end_match = SILENCE_END_RE.search(line)
+        if end_match and starts:
+            start = starts.pop(0)
+            end = max(start, float(end_match.group(1)))
+            ranges.append((round(start, 6), round(end, 6)))
+    return ranges
+
+
+def keep_ranges_from_silence(
+    silences: list[tuple[float, float]],
+    duration: float,
+    margin: float,
+    min_keep: float = 0.05,
+) -> list[tuple[float, float]]:
+    """Invert silence ranges into keep windows, padding each cut by `margin` seconds."""
+    if duration <= 0:
+        raise VideoOpsError("Could not determine media duration for silence removal")
+    if margin < 0:
+        raise VideoOpsError("--margin must be >= 0")
+    cuts: list[tuple[float, float]] = []
+    for start, end in silences:
+        cut_start = min(duration, max(0.0, start + margin))
+        cut_end = min(duration, max(0.0, end - margin))
+        if cut_end - cut_start >= min_keep:
+            cuts.append((cut_start, cut_end))
+    keep: list[tuple[float, float]] = []
+    cursor = 0.0
+    for cut_start, cut_end in cuts:
+        if cut_start - cursor >= min_keep:
+            keep.append((round(cursor, 6), round(cut_start, 6)))
+        cursor = max(cursor, cut_end)
+    if duration - cursor >= min_keep:
+        keep.append((round(cursor, 6), round(duration, 6)))
+    return keep
+
+
+def parse_scene_times(stderr: str, min_gap: float = 0.4) -> list[float]:
+    """Collect unique scene-change timestamps from FFmpeg `showinfo` output."""
+    times: list[float] = []
+    for line in stderr.splitlines():
+        if "showinfo" not in line:
+            continue
+        match = SCENE_TIME_RE.search(line)
+        if not match:
+            continue
+        value = float(match.group(1))
+        if not times or value - times[-1] >= min_gap:
+            times.append(round(value, 6))
+    return times
+
+
+def scene_ranges(times: list[float], duration: float, min_duration: float = 0.12) -> list[tuple[float, float]]:
+    """Turn scene-change timestamps into contiguous `[start, end]` clip ranges."""
+    if duration <= 0:
+        raise VideoOpsError("Could not determine media duration for scene split")
+    bounds = [0.0]
+    for stamp in times:
+        if min_duration <= stamp <= duration - min_duration:
+            if stamp - bounds[-1] >= min_duration:
+                bounds.append(stamp)
+    bounds.append(duration)
+    ranges: list[tuple[float, float]] = []
+    for start, end in zip(bounds, bounds[1:]):
+        if end - start >= min_duration:
+            ranges.append((round(start, 6), round(end, 6)))
+    return ranges or [(0.0, round(duration, 6))]
+
+
+def atempo_chain(speed: float) -> str:
+    """Build an FFmpeg `atempo` chain; each stage must stay inside 0.5–2.0."""
+    if not math.isfinite(speed) or speed <= 0:
+        raise VideoOpsError("--speed must be a positive finite number")
+    if abs(speed - 1.0) < 1e-6:
+        return "anull"
+    filters: list[str] = []
+    remaining = speed
+    while remaining > 2.0 + 1e-9:
+        filters.append("atempo=2.0")
+        remaining /= 2.0
+    while remaining < 0.5 - 1e-9:
+        filters.append("atempo=0.5")
+        remaining /= 0.5
+    filters.append(f"atempo={remaining:.6f}")
+    return ",".join(filters)
+
+
+def detect_silence(
+    src: Path,
+    noise_db: float,
+    min_silence: float,
+) -> list[tuple[float, float]]:
+    """Run FFmpeg silencedetect and return silence ranges."""
+    ffmpeg = require_binary("ffmpeg")
+    if min_silence <= 0:
+        raise VideoOpsError("--min-silence must be > 0")
+    proc = subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(src),
+            "-af",
+            f"silencedetect=noise={noise_db:.2f}dB:d={min_silence:.3f}",
+            "-f",
+            "null",
+            "-",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+        tail = " | ".join(detail[-6:]) if detail else f"exit code {proc.returncode}"
+        raise VideoOpsError(f"silencedetect failed: {tail}")
+    return parse_silence_events(proc.stderr or "")
+
+
+def detect_scene_cuts(src: Path, threshold: float, min_gap: float) -> list[float]:
+    """Detect hard cuts with FFmpeg's scene score. No extra Python packages required."""
+    ffmpeg = require_binary("ffmpeg")
+    if not (0.0 < threshold < 1.0):
+        raise VideoOpsError("--threshold must be between 0 and 1")
+    proc = subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(src),
+            "-an",
+            "-sn",
+            "-vf",
+            f"select='gt(scene\\,{threshold})',showinfo",
+            "-f",
+            "null",
+            "-",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+        tail = " | ".join(detail[-6:]) if detail else f"exit code {proc.returncode}"
+        raise VideoOpsError(f"scene detection failed: {tail}")
+    return parse_scene_times(proc.stderr or "", min_gap=min_gap)
+
+
+def extract_accurate_segment(
+    src: Path,
+    dest: Path,
+    start: float,
+    end: float,
+    encode_preset: str,
+    crf: int,
+    has_audio: bool,
+) -> None:
+    """Write a frame-accurate `[start, end]` segment to `dest`."""
+    ffmpeg = require_binary("ffmpeg")
+    duration = max(0.04, end - start)
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-ss",
+        f"{start:.6f}",
+        "-i",
+        str(src),
+        "-t",
+        f"{duration:.6f}",
+        "-c:v",
+        "libx264",
+        "-preset",
+        encode_preset,
+        "-crf",
+        str(crf),
+        "-pix_fmt",
+        "yuv420p",
+    ]
+    if has_audio:
+        cmd.extend(["-c:a", "aac", "-b:a", "192k"])
+    else:
+        cmd.append("-an")
+    cmd.extend(["-movflags", "+faststart", str(dest)])
+    run_subprocess(cmd)
+
+
+def concat_compatible_clips(
+    inputs: list[Path],
+    output: Path,
+    encode_preset: str,
+    crf: int,
+) -> dict[str, Any]:
+    """Join already-trimmed clips, scaling to the first clip's canvas."""
+    if len(inputs) < 1:
+        raise VideoOpsError("Need at least one clip to assemble")
+    if len(inputs) == 1:
+        shutil.copy2(inputs[0], output)
+        return probe_media(output)
+    ns = argparse.Namespace(
+        inputs=[str(path) for path in inputs],
+        output=str(output),
+        aspect=None,
+        width=None,
+        height=None,
+        preset=None,
+        fps=None,
+        encode_preset=encode_preset,
+        crf=crf,
+        overwrite=True,
+    )
+    first = probe_media(inputs[0])
+    video = first.get("video") or {}
+    ns.width = int(video.get("width") or 1280)
+    ns.height = int(video.get("height") or 720)
+    return run_concat(ns)["result"]
+
+
+def run_silence(args: argparse.Namespace) -> dict[str, Any]:
+    """Detect silence, optionally writing a tightened cut that keeps a short margin."""
+    src = ensure_input_file(args.input)
+    info = probe_media(src)
+    if info.get("audio") is None:
+        raise VideoOpsError("Silence detection requires an audio stream")
+    duration = float(info["durationSeconds"] or 0.0)
+    silences = detect_silence(src, args.noise_db, args.min_silence)
+    keep = keep_ranges_from_silence(silences, duration, args.margin)
+    report: dict[str, Any] = {
+        "operation": "silence",
+        "input": str(src),
+        "durationSeconds": duration,
+        "noiseDb": args.noise_db,
+        "minSilenceSeconds": args.min_silence,
+        "marginSeconds": args.margin,
+        "silences": [{"start": start, "end": end} for start, end in silences],
+        "keep": [{"start": start, "end": end} for start, end in keep],
+        "removedSeconds": round(max(0.0, duration - sum(end - start for start, end in keep)), 6),
+        "applied": False,
+    }
+    if not args.output:
+        return report
+    out = ensure_output_path(args.output, [src], args.overwrite)
+    if not keep:
+        raise VideoOpsError("Silence removal would delete the entire clip; lower --min-silence or raise --margin")
+    with tempfile.TemporaryDirectory(prefix="video-studio-silence-") as tmpdir:
+        segments: list[Path] = []
+        for index, (start, end) in enumerate(keep, 1):
+            segment = Path(tmpdir) / f"keep-{index:03d}.mp4"
+            extract_accurate_segment(
+                src, segment, start, end, args.encode_preset, args.crf, True
+            )
+            segments.append(segment)
+        concat_compatible_clips(segments, out, args.encode_preset, args.crf)
+    out_info = probe_media(out)
+    report.update(
+        {
+            "applied": True,
+            "output": str(out),
+            "result": out_info,
+        }
+    )
+    return report
+
+
+def run_scenes(args: argparse.Namespace) -> dict[str, Any]:
+    """Detect scene changes and optionally split the source into per-scene clips."""
+    src = ensure_input_file(args.input)
+    info = probe_media(src)
+    if not info.get("video"):
+        raise VideoOpsError(f"Input has no video stream: {src}")
+    duration = float(info["durationSeconds"] or 0.0)
+    cuts = detect_scene_cuts(src, args.threshold, args.min_gap)
+    ranges = scene_ranges(cuts, duration)
+    report: dict[str, Any] = {
+        "operation": "scenes",
+        "input": str(src),
+        "threshold": args.threshold,
+        "durationSeconds": duration,
+        "cuts": cuts,
+        "scenes": [
+            {"index": index, "start": start, "end": end, "duration": round(end - start, 6)}
+            for index, (start, end) in enumerate(ranges, 1)
+        ],
+        "split": False,
+    }
+    if not args.output_dir:
+        return report
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    has_audio = info.get("audio") is not None
+    for index, (start, end) in enumerate(ranges, 1):
+        dest = out_dir / f"scene-{index:03d}.mp4"
+        if dest.exists() and not args.overwrite:
+            raise VideoOpsError(f"Output already exists: {dest}. Pass --overwrite or choose a new directory.")
+        extract_accurate_segment(src, dest, start, end, args.encode_preset, args.crf, has_audio)
+        written.append(str(dest))
+    report.update({"split": True, "outputDir": str(out_dir), "outputs": written})
+    return report
+
+
+def run_speed(args: argparse.Namespace) -> dict[str, Any]:
+    """Change playback speed while keeping audio pitch with an atempo chain."""
+    src = ensure_input_file(args.input)
+    out = ensure_output_path(args.output, [src], args.overwrite)
+    ffmpeg = require_binary("ffmpeg")
+    speed = float(args.speed)
+    if not math.isfinite(speed) or speed <= 0:
+        raise VideoOpsError("--speed must be a positive finite number")
+    if speed < 0.25 or speed > 4.0:
+        raise VideoOpsError("--speed must be between 0.25 and 4.0")
+    info = probe_media(src)
+    has_audio = info.get("audio") is not None
+    video_filter = f"setpts=PTS/{speed:.6f},format=yuv420p"
+    cmd = [ffmpeg, "-y", "-i", str(src), "-vf", video_filter]
+    if has_audio:
+        cmd.extend(["-af", atempo_chain(speed), "-c:a", "aac", "-b:a", "192k"])
+    else:
+        cmd.append("-an")
+    cmd.extend(
+        [
+            "-c:v",
+            "libx264",
+            "-preset",
+            args.encode_preset,
+            "-crf",
+            str(args.crf),
+            "-movflags",
+            "+faststart",
+            str(out),
+        ]
+    )
+    run_subprocess(cmd)
+    out_info = probe_media(out)
+    return {
+        "operation": "speed",
+        "input": str(src),
+        "output": str(out),
+        "speed": speed,
+        "durationSeconds": out_info["durationSeconds"],
+        "result": out_info,
+    }
+
+
+def _safe_relative_path(path_str: str, label: str) -> Path:
+    normalized = path_str.replace("\\", "/")
+    path = Path(normalized)
+    posix = Path(normalized)
+    if path.is_absolute() or ".." in Path(normalized).parts or SAFE_RELATIVE_RE.match(normalized):
+        raise VideoOpsError(f"{label} must be a safe relative path: {path_str}")
+    if posix.as_posix().startswith("/"):
+        raise VideoOpsError(f"{label} must be a safe relative path: {path_str}")
+    return Path(normalized)
+
+
+def load_project_manifest(path: Path) -> dict[str, Any]:
+    """Load a Video Studio project manifest and check the fields render-project needs."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise VideoOpsError(f"Invalid project JSON {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise VideoOpsError("Project manifest must be a JSON object")
+    if data.get("schemaVersion") != "1.0.0":
+        raise VideoOpsError("schemaVersion must be 1.0.0")
+    sources = data.get("sources")
+    tracks = data.get("tracks")
+    if not isinstance(sources, list) or not sources:
+        raise VideoOpsError("Project must include at least one source")
+    if not isinstance(tracks, list) or not tracks:
+        raise VideoOpsError("Project must include at least one track")
+    source_ids = set()
+    for index, source in enumerate(sources):
+        if not isinstance(source, dict) or not source.get("id") or not source.get("path"):
+            raise VideoOpsError(f"sources[{index}] needs id and path")
+        _safe_relative_path(str(source["path"]), f"sources[{index}].path")
+        source_ids.add(source["id"])
+    video_tracks = [track for track in tracks if isinstance(track, dict) and track.get("type") == "video"]
+    if not video_tracks:
+        raise VideoOpsError("Project needs a video track to render")
+    for track in video_tracks:
+        clips = track.get("clips") or []
+        if not isinstance(clips, list):
+            raise VideoOpsError(f"track {track.get('id')} clips must be an array")
+        for clip_index, clip in enumerate(clips):
+            if not isinstance(clip, dict):
+                raise VideoOpsError(f"track {track.get('id')} clips[{clip_index}] must be an object")
+            source_id = clip.get("sourceId")
+            if source_id not in source_ids:
+                raise VideoOpsError(f"clip references unknown source: {source_id}")
+            start = float(clip.get("start", 0))
+            end = float(clip.get("end", 0))
+            speed = float(clip.get("speed", 1) or 1)
+            if end <= start:
+                raise VideoOpsError("clip end must be greater than start")
+            if speed <= 0:
+                raise VideoOpsError("clip speed must be positive")
+    return data
+
+
+def run_render_project(args: argparse.Namespace) -> dict[str, Any]:
+    """Render the first video track of a project manifest to a single MP4."""
+    manifest_path = ensure_input_file(args.project)
+    project = load_project_manifest(manifest_path)
+    workspace = Path(args.workspace).expanduser().resolve() if args.workspace else manifest_path.parent.resolve()
+    sources = {item["id"]: item for item in project["sources"]}
+    video_track = next(track for track in project["tracks"] if track.get("type") == "video")
+    clips = sorted(video_track.get("clips") or [], key=lambda clip: float(clip.get("timelineStart", 0)))
+    if not clips:
+        raise VideoOpsError("Video track has no clips to render")
+
+    resolved_inputs: list[Path] = []
+    for source in project["sources"]:
+        candidate = (workspace / source["path"]).resolve()
+        try:
+            candidate.relative_to(workspace)
+        except ValueError as exc:
+            raise VideoOpsError(f"Source path escapes workspace: {source['path']}") from exc
+        resolved_inputs.append(ensure_input_file(str(candidate)))
+
+    out = ensure_output_path(args.output, resolved_inputs + [manifest_path], args.overwrite)
+    canvas = project.get("canvas") or {}
+    width = even_dimension(int(args.width or canvas.get("width") or 1920))
+    height = even_dimension(int(args.height or canvas.get("height") or 1080))
+    fps = float(args.fps or canvas.get("fps") or 30)
+
+    with tempfile.TemporaryDirectory(prefix="video-studio-render-") as tmpdir:
+        rendered: list[Path] = []
+        for index, clip in enumerate(clips, 1):
+            source_meta = sources[clip["sourceId"]]
+            src = (workspace / source_meta["path"]).resolve()
+            start = float(clip["start"])
+            end = float(clip["end"])
+            speed = float(clip.get("speed", 1) or 1)
+            trimmed = Path(tmpdir) / f"clip-{index:03d}-trim.mp4"
+            info = probe_media(src)
+            extract_accurate_segment(
+                src,
+                trimmed,
+                start,
+                end,
+                args.encode_preset,
+                args.crf,
+                info.get("audio") is not None,
+            )
+            current = trimmed
+            if abs(speed - 1.0) >= 1e-6:
+                sped = Path(tmpdir) / f"clip-{index:03d}-speed.mp4"
+                run_speed(
+                    argparse.Namespace(
+                        input=str(current),
+                        output=str(sped),
+                        speed=speed,
+                        encode_preset=args.encode_preset,
+                        crf=args.crf,
+                        overwrite=True,
+                    )
+                )
+                current = sped
+            framed = Path(tmpdir) / f"clip-{index:03d}.mp4"
+            run_reframe(
+                argparse.Namespace(
+                    input=str(current),
+                    output=str(framed),
+                    aspect=None,
+                    width=width,
+                    height=height,
+                    mode=args.reframe_mode,
+                    preset=None,
+                    focus_x=0.5,
+                    focus_y=0.5,
+                    encode_preset=args.encode_preset,
+                    crf=args.crf,
+                    overwrite=True,
+                )
+            )
+            rendered.append(framed)
+        assembled = Path(tmpdir) / "assembled.mp4"
+        concat_compatible_clips(rendered, assembled, args.encode_preset, args.crf)
+        current_out = assembled
+        captions = project.get("captions") or []
+        caption_file = None
+        if args.subtitles:
+            caption_file = ensure_input_file(args.subtitles)
+        elif captions and isinstance(captions[0], dict) and captions[0].get("path"):
+            caption_file = (workspace / str(captions[0]["path"])).resolve()
+            if caption_file.is_file():
+                caption_file = ensure_input_file(str(caption_file))
+            else:
+                caption_file = None
+        if caption_file:
+            captioned = Path(tmpdir) / "captioned.mp4"
+            preset_path = None
+            preset_name = ((project.get("design") or {}).get("preset"))
+            if preset_name:
+                for candidate in (
+                    workspace / "presets" / f"{preset_name}.json",
+                    Path(__file__).resolve().parents[3] / "presets" / f"{preset_name}.json",
+                ):
+                    if candidate.is_file():
+                        preset_path = str(candidate)
+                        break
+            run_caption(
+                argparse.Namespace(
+                    input=str(current_out),
+                    output=str(captioned),
+                    subtitles=str(caption_file),
+                    preset=preset_path,
+                    position="bottom-safe",
+                    encode_preset=args.encode_preset,
+                    crf=args.crf,
+                    overwrite=True,
+                )
+            )
+            current_out = captioned
+        shutil.copy2(current_out, out)
+
+    result = probe_media(out)
+    return {
+        "operation": "render-project",
+        "project": str(manifest_path),
+        "output": str(out),
+        "clipCount": len(clips),
+        "canvas": {"width": width, "height": height, "fps": fps},
+        "result": result,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct the CLI parser for all `video_ops.py` subcommands."""
     parser = argparse.ArgumentParser(
@@ -1067,6 +1613,46 @@ def build_parser() -> argparse.ArgumentParser:
     p_cat.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
     p_cat.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
     p_cat.add_argument("--overwrite", action="store_true", help="Overwrite existing output")
+
+    p_silence = sub.add_parser("silence", help="Detect silence, or remove it while keeping a short margin.")
+    p_silence.add_argument("input", help="Input media file")
+    p_silence.add_argument("-o", "--output", default=None, help="Write a tightened cut; omit to only report ranges")
+    p_silence.add_argument("--noise-db", type=float, default=-30.0, help="Silence threshold in dB (default: -30)")
+    p_silence.add_argument("--min-silence", type=float, default=0.45, help="Minimum silence duration in seconds")
+    p_silence.add_argument("--margin", type=float, default=0.12, help="Seconds of silence kept around each cut")
+    p_silence.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
+    p_silence.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
+    p_silence.add_argument("--overwrite", action="store_true", help="Overwrite existing output")
+
+    p_scenes = sub.add_parser("scenes", help="Detect hard cuts with FFmpeg's scene score.")
+    p_scenes.add_argument("input", help="Input video file")
+    p_scenes.add_argument("--threshold", type=float, default=0.35, help="Scene score threshold (0-1)")
+    p_scenes.add_argument("--min-gap", type=float, default=0.4, help="Ignore cuts closer than this many seconds")
+    p_scenes.add_argument("--output-dir", default=None, help="Split each scene into this directory")
+    p_scenes.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
+    p_scenes.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
+    p_scenes.add_argument("--overwrite", action="store_true", help="Overwrite existing scene files")
+
+    p_speed = sub.add_parser("speed", help="Change playback speed while preserving audio pitch.")
+    p_speed.add_argument("input", help="Input media file")
+    p_speed.add_argument("-o", "--output", required=True, help="Output file path")
+    p_speed.add_argument("--speed", type=float, required=True, help="Playback rate between 0.25 and 4.0")
+    p_speed.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
+    p_speed.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
+    p_speed.add_argument("--overwrite", action="store_true", help="Overwrite existing output")
+
+    p_render = sub.add_parser("render-project", help="Render a project.json video track to one MP4.")
+    p_render.add_argument("project", help="Path to a Video Studio project manifest")
+    p_render.add_argument("-o", "--output", required=True, help="Output video path")
+    p_render.add_argument("--workspace", default=None, help="Root for relative source paths (defaults to the manifest folder)")
+    p_render.add_argument("--width", type=int, default=None, help="Override canvas width")
+    p_render.add_argument("--height", type=int, default=None, help="Override canvas height")
+    p_render.add_argument("--fps", type=float, default=None, help="Override canvas fps")
+    p_render.add_argument("--reframe-mode", choices=["crop", "blur-fill", "pad"], default="pad")
+    p_render.add_argument("--subtitles", default=None, help="Optional .srt/.ass file to burn in")
+    p_render.add_argument("--encode-preset", default="medium", help="x264 encoding preset")
+    p_render.add_argument("--crf", type=int, default=18, help="x264 CRF quality target")
+    p_render.add_argument("--overwrite", action="store_true", help="Overwrite existing output")
     return parser
 
 
@@ -1080,6 +1666,10 @@ HANDLERS = {
     "qc": run_qc,
     "overlay": run_overlay,
     "concat": run_concat,
+    "silence": run_silence,
+    "scenes": run_scenes,
+    "speed": run_speed,
+    "render-project": run_render_project,
 }
 
 

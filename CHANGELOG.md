@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Add `video_ops.py silence`, `scenes`, `speed` and `render-project` so agents can tighten dead air, split hard cuts, retime clips and execute a schema `1.0.0` project manifest with stdlib Python and FFmpeg.
+- Add `scripts/quickstart.py` and `examples/quickstart.md` for a no-footage local demo, plus `examples/render-project.json`.
+- Add a README comparison table, looping showcase GIF, issue/PR templates, and expanded contributing notes with good-first-issue ideas.
 - Add `skills/video-studio/scripts/video_ops.py` and end-to-end FFmpeg test suite (`tests/test_video_ops.py`) providing stdlib+FFmpeg `probe`, `trim` (stream-copy and `--accurate`), `reframe` (`crop`, `blur-fill`, `pad`), preset-styled `caption` burn-in, `proxy` generation, `contact-sheet`, and `-14 LUFS`/decode `qc` gates.
 - Add rendered before/after pipeline showcase video (`docs/media/showcase-demo.mp4`), derived 9:16 `blur-fill` export (`docs/media/reel-creator-bold.mp4`), poster, and `video_ops.py` contact sheet (`docs/media/contact-sheet.png`), mixed at -14 LUFS with `earshot` + `sound_design.py`.
 - Redesign GitHub Pages (`docs/index.html`) as an editorial screening room & interactive preset studio with live showcase playback, interactive design-token previewer for all 7 presets, and `npx skills add` + `install.py` builders.
