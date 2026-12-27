@@ -311,5 +311,197 @@ class VideoOpsIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(concat_res["result"]["audio"])
 
 
+class VideoOpsParserTests(unittest.TestCase):
+    def test_silence_keep_ranges_preserve_margin(self) -> None:
+        keep = video_ops.keep_ranges_from_silence([(1.0, 2.0)], duration=3.0, margin=0.1)
+        self.assertEqual(keep, [(0.0, 1.1), (1.9, 3.0)])
+
+    def test_atempo_chain_covers_double_and_half_speed(self) -> None:
+        self.assertEqual(video_ops.atempo_chain(1.0), "anull")
+        self.assertIn("atempo=2.0", video_ops.atempo_chain(4.0))
+        self.assertIn("atempo=0.5", video_ops.atempo_chain(0.25))
+
+    def test_scene_ranges_cover_the_full_duration(self) -> None:
+        ranges = video_ops.scene_ranges([1.0, 2.5], duration=4.0)
+        self.assertEqual(ranges[0][0], 0.0)
+        self.assertEqual(ranges[-1][1], 4.0)
+        self.assertEqual(len(ranges), 3)
+
+    def test_render_project_rejects_path_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "project.json"
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": "1.0.0",
+                        "sources": [{"id": "a", "path": "../secret.mp4"}],
+                        "tracks": [
+                            {
+                                "id": "v",
+                                "type": "video",
+                                "clips": [{"sourceId": "a", "start": 0, "end": 1}],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(video_ops.VideoOpsError):
+                video_ops.load_project_manifest(manifest)
+
+
+def make_tone_silence_tone(target: Path) -> Path:
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    work = target.parent
+    tone = work / "tone.wav"
+    silence = work / "gap.wav"
+    audio = work / "talk.wav"
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1", "-af", "volume=-6dB", str(tone)],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono:d=1", str(silence)],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    listing = work / "concat.txt"
+    listing.write_text(f"file '{tone}'\nfile '{silence}'\nfile '{tone}'\n", encoding="utf-8")
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "pcm_s16le", str(audio)],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    subprocess.run(
+        [
+            ffmpeg, "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=3",
+            "-i", str(audio), "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-shortest", str(target),
+        ],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    return target
+
+
+def make_color_clip(target: Path, color: str, duration: float = 1.0) -> Path:
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    subprocess.run(
+        [
+            ffmpeg, "-y", "-f", "lavfi", "-i", f"color=c={color}:size=640x360:rate=30:duration={duration}",
+            "-f", "lavfi", "-i", f"sine=frequency=440:sample_rate=48000:duration={duration}",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(target),
+        ],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    return target
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg required")
+class VideoOpsEditorialTests(unittest.TestCase):
+    def test_silence_detect_and_remove(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            src = make_tone_silence_tone(work / "talk.mp4")
+            detected = run_cli_json(["silence", str(src), "--min-silence", "0.4", "--margin", "0.1"])
+            self.assertGreaterEqual(len(detected["silences"]), 1)
+            self.assertGreater(detected["removedSeconds"], 0.4)
+            tightened = work / "tight.mp4"
+            applied = run_cli_json(
+                [
+                    "silence", str(src), "-o", str(tightened), "--min-silence", "0.4",
+                    "--margin", "0.1", "--encode-preset", "ultrafast",
+                ]
+            )
+            self.assertTrue(applied["applied"])
+            self.assertLess(applied["result"]["durationSeconds"], 2.7)
+            self.assertTrue(tightened.exists())
+
+    def test_scene_detect_and_split(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            red = make_color_clip(work / "red.mp4", "red")
+            blue = make_color_clip(work / "blue.mp4", "blue")
+            joined = work / "joined.mp4"
+            run_cli_json(
+                [
+                    "concat", str(red), str(blue), "-o", str(joined),
+                    "--width", "640", "--height", "360", "--encode-preset", "ultrafast",
+                ]
+            )
+            report = run_cli_json(["scenes", str(joined), "--threshold", "0.3", "--min-gap", "0.3"])
+            self.assertGreaterEqual(len(report["cuts"]), 1)
+            split_dir = work / "scenes"
+            split = run_cli_json(
+                [
+                    "scenes", str(joined), "--threshold", "0.3", "--min-gap", "0.3",
+                    "--output-dir", str(split_dir), "--encode-preset", "ultrafast",
+                ]
+            )
+            self.assertTrue(split["split"])
+            self.assertGreaterEqual(len(split["outputs"]), 2)
+            self.assertTrue((split_dir / "scene-001.mp4").exists())
+
+    def test_speed_change_shortens_duration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            src = make_synthetic_clip(work / "source.mp4", duration=2.0)
+            out = work / "fast.mp4"
+            result = run_cli_json(
+                ["speed", str(src), "-o", str(out), "--speed", "2", "--encode-preset", "ultrafast"]
+            )
+            self.assertAlmostEqual(result["durationSeconds"], 1.0, delta=0.25)
+            self.assertTrue(out.exists())
+
+    def test_render_project_from_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            source_dir = work / "assets" / "source"
+            source_dir.mkdir(parents=True)
+            make_synthetic_clip(source_dir / "camera-a.mp4", duration=3.0)
+            manifest = {
+                "schemaVersion": "1.0.0",
+                "name": "render-demo",
+                "canvas": {"width": 640, "height": 360, "fps": 30},
+                "sources": [{"id": "camera-a", "path": "assets/source/camera-a.mp4"}],
+                "tracks": [
+                    {
+                        "id": "video-main",
+                        "type": "video",
+                        "clips": [
+                            {"sourceId": "camera-a", "start": 0.2, "end": 1.2, "timelineStart": 0.0, "speed": 1.0},
+                            {"sourceId": "camera-a", "start": 1.8, "end": 2.6, "timelineStart": 1.0, "speed": 1.0},
+                        ],
+                    }
+                ],
+                "design": {"preset": "tech-editorial", "version": "1.0.0"},
+                "captions": [],
+                "audio": [],
+                "renderer": {"name": "ffmpeg", "version": "detected-at-runtime"},
+                "exports": [],
+            }
+            project = work / "project.json"
+            project.write_text(json.dumps(manifest), encoding="utf-8")
+            output = work / "exports" / "edit.mp4"
+            result = run_cli_json(
+                [
+                    "render-project", str(project), "-o", str(output),
+                    "--workspace", str(work), "--encode-preset", "ultrafast",
+                ]
+            )
+            self.assertEqual(result["clipCount"], 2)
+            self.assertTrue(output.exists() and output.stat().st_size > 1000)
+            self.assertGreater(result["result"]["durationSeconds"], 1.4)
+
+
 if __name__ == "__main__":
     unittest.main()

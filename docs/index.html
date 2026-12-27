@@ -936,6 +936,7 @@
         <div class="cli-tabs" role="group" aria-label="Bundled CLI operations">
           <button class="cli-pill" type="button" data-op="reframe" aria-pressed="true">reframe 9:16</button>
           <button class="cli-pill" type="button" data-op="trim" aria-pressed="false">trim clip</button>
+          <button class="cli-pill" type="button" data-op="silence" aria-pressed="false">silence cut</button>
           <button class="cli-pill" type="button" data-op="caption" aria-pressed="false">caption preset</button>
           <button class="cli-pill" type="button" data-op="sheet" aria-pressed="false">contact-sheet</button>
           <button class="cli-pill" type="button" data-op="sound" aria-pressed="false">sound_design</button>
@@ -1188,6 +1189,11 @@
           script: "video_ops.py",
           cmd: "python3 skills/video-studio/scripts/video_ops.py trim raw.mp4 \\\n  -o exports/cut.mp4 --start 00:02.200 --duration 4.8 --accurate",
           out: "{\n  \"operation\": \"trim\",\n  \"mode\": \"accurate\",\n  \"startSeconds\": 2.2,\n  \"endSeconds\": 7.0,\n  \"durationSeconds\": 4.8,\n  \"keyframeNote\": null\n}"
+        },
+        silence: {
+          script: "video_ops.py",
+          cmd: "python3 skills/video-studio/scripts/video_ops.py silence talk.mp4 \\\n  -o exports/tight.mp4 --margin 0.12",
+          out: "{\n  \"operation\": \"silence\",\n  \"applied\": true,\n  \"removedSeconds\": 1.32,\n  \"keep\": [{ \"start\": 0.0, \"end\": 1.32 }, { \"start\": 2.22, \"end\": 3.54 }]\n}"
         },
         caption: {
           script: "video_ops.py",

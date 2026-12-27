@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "render-project-example",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "sources": [
+    {
+      "id": "camera-a",
+      "path": "assets/source/camera-a.mp4"
+    }
+  ],
+  "tracks": [
+    {
+      "id": "video-main",
+      "type": "video",
+      "clips": [
+        {
+          "sourceId": "camera-a",
+          "start": 0.0,
+          "end": 1.2,
+          "timelineStart": 0.0,
+          "speed": 1.0
+        },
+        {
+          "sourceId": "camera-a",
+          "start": 2.1,
+          "end": 3.3,
+          "timelineStart": 1.2,
+          "speed": 1.0
+        }
+      ]
+    }
+  ],
+  "design": {
+    "preset": "creator-bold",
+    "version": "1.0.0"
+  },
+  "captions": [],
+  "audio": [],
+  "renderer": {
+    "name": "ffmpeg",
+    "version": "detected-at-runtime"
+  },
+  "exports": [
+    {
+      "path": "exports/render-project-example.mp4"
+    }
+  ]
+}

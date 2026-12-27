@@ -9,7 +9,10 @@ Choose an available, reliable tool instead of building a one-off editing impleme
 | Need | Preferred tool | Fallback |
 |---|---|---|
 | Probe streams | ffprobe | media inspection adapter |
-| Cut/remux | FFmpeg stream-copy | structured ffmpeg-skill operation |
+| Cut/remux | bundled `video_ops.py trim` | FFmpeg stream-copy / ffmpeg-skill |
+| Dead-air removal | bundled `video_ops.py silence` | Auto-Editor |
+| Scene split | bundled `video_ops.py scenes` | PySceneDetect |
+| Project-manifest render | bundled `video_ops.py render-project` | FableCut / manual concat |
 | Filter/composite | FFmpeg | renderer-specific pipeline |
 | Batch editing tools | ffmpeg-skill adapter | direct CLI |
 | Interactive timeline, live preview and agent-controlled export | FableCut MCP | FFmpeg / ffmpeg-skill |

@@ -10,6 +10,13 @@ Add the Video Studio Skill directly to your coding agent workspace without cloni
 
 Then verify your local FFmpeg and FFprobe binaries (below), or run the interactive installer from a full checkout if you also want optional MCP/renderer integrations.
 
+To try the bundled editor without camera footage:
+
+    git clone https://github.com/playlikeboy/video-studio.git
+    cd video-studio
+    python3 scripts/quickstart.py
+
+
 ## Interactive installer (recommended for optional integrations)
 
 Requirements: Python 3.10+ and a local checkout. The installer uses only the Python standard library.

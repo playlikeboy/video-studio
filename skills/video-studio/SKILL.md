@@ -44,7 +44,8 @@ Discover tools at runtime; never assume an integration is installed.
 
 | Need | Preferred tool | Fallback |
 |---|---|---|
-| Probe, cut, trim, join, crop, scale, audio, mux, encode | FFmpeg / FFprobe | Structured FFmpeg adapter |
+| Probe, cut, trim, join, crop, scale, audio, mux, encode | Bundled `scripts/video_ops.py` then FFmpeg / FFprobe | Structured FFmpeg adapter |
+| Remove dead air, split scenes, change speed, render a project manifest | Bundled `scripts/video_ops.py` (`silence`, `scenes`, `speed`, `render-project`) | Auto-Editor / FFmpeg scene filter / manual concat |
 | Typed editing operations and MCP contract | `ffmpeg-skill`, if installed | FFmpeg with argument arrays |
 | Interactive timeline editing, live preview and agent-driven exports | FableCut MCP | FFmpeg / `ffmpeg-skill` |
 | HTML/CSS/GSAP motion graphics | HyperFrames | Static composition / FFmpeg overlays |
@@ -131,6 +132,6 @@ Provide final file paths, format, duration, resolution, frame rate and audio det
 - `references/project-format.md` — portable project manifests.
 - `references/licensing.md` — third-party license and asset boundaries.
 
-The Skill bundles stdlib-only helpers inside its own directory: `scripts/sound_design.py`, `scripts/video_ops.py`, and `scripts/media_sourcing.py` (FFmpeg/FFprobe required for media execution; Python standard library only).
+The Skill bundles stdlib-only helpers inside its own directory: `scripts/sound_design.py`, `scripts/video_ops.py`, and `scripts/media_sourcing.py` (FFmpeg/FFprobe required for media execution; Python standard library only). Prefer `video_ops.py silence`, `scenes`, `speed` and `render-project` over one-off FFmpeg strings when those commands match the request.
 
 Run `python3 scripts/doctor.py`, `python3 scripts/validate_assets.py` and `python3 -m unittest discover -s tests -v` from the Video Studio repository root when working in a full checkout. These repository-maintenance scripts are not part of the copied Skill bundle; do not assume they exist in a downstream project.
